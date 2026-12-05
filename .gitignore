@@ -1,0 +1,28 @@
+# Environment & secrets (never commit secrets)
+.env
+.env.*
+!.env.example
+*.pem
+*.key
+*.pfx
+*.publishsettings
+
+# OS & editor files
+.DS_Store
+Thumbs.db
+desktop.ini
+*.swp
+.vscode/
+.idea/
+
+# Common local tool / build artifacts
+.azure/
+.venv/
+__pycache__/
+*.pyc
+node_modules/
+dist/
+build/
+*.tfstate
+*.tfstate.*
+.terraform/
