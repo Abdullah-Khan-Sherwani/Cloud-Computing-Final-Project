@@ -38,8 +38,10 @@ Source: [final-project-task-list-CC.pdf](materials/final-project-task-list-CC.pd
 
 ---
 
-## 4. Open Planning Questions for the Planning Agent
+## 4. Resolved Planning Decisions
 
-1. Confirm whether this will remain an **individual** submission (core Task 11 + 1 additional topic in depth) or a **group** submission (up to 3).
-2. Choose the **industrial problem & story** where Task 11 (VNet, 2+ subnets, NSGs, Azure Firewall routing, DDoS Protection) is the core foundation.
-3. Choose the **additional linked topic + UI/demo surface** (e.g., deploying an application on a VM/subnet behind the protected VNet, security mapping, or Sentinel monitoring) while keeping Azure costs controlled.
+All open planning questions are now locked in **[architecture-plan.md](architecture-plan.md)**:
+
+1. **Submission Mode:** Individual (`size = 1`) — Core **Task 11** + Deep Linked **Task 12 (SIEM) & Task 6 (Logic App SOAR)** + **Adapted Task 17 (Bicep IaC) & Task 18 (Cost Governance)**.
+2. **Industrial Story & App:** **BlogBERT Cloud Security Edition** — a lean, Azure-only port of BlogBERT (synthetic B2B editorial workflow + private Content & Merchant-Token Vault, zero `open-seo` / OAuth / paid LLM dependencies) with zero public VM IPs.
+3. **Azure Environment & Cost Plan:** Fresh `rg-blogbert-sec` (`East Asia`, single-SKU Azure Firewall `Basic`, 2× free P6 SSDs, 3 free-tier Linux VMs, documented `Az.Network` stop/start scripts); existing `IBA1` RG left untouched.
