@@ -1,0 +1,17 @@
+[Unit]
+Description=BlogBERT private content and synthetic token vault
+After=network.target
+
+[Service]
+ExecStart=/usr/bin/python3 /opt/blogbert/app/vault/server.py
+Environment=VAULT_DB_PATH=/var/lib/blogbert-vault/vault.db VAULT_PORT=5000 PROBE_PORT=8081
+DynamicUser=yes
+StateDirectory=blogbert-vault
+NoNewPrivileges=yes
+ProtectSystem=strict
+ProtectHome=yes
+PrivateTmp=yes
+Restart=on-failure
+
+[Install]
+WantedBy=multi-user.target

@@ -1,0 +1,19 @@
+[Unit]
+Description=BlogBERT Cloud Security Edition web app
+After=network.target
+
+[Service]
+WorkingDirectory=/opt/blogbert
+Environment=BLOGBERT_ENV=azure-demo BLOGBERT_PAID_PRODUCT_ENABLED=0 BLOGBERT_PUBLISH_ENABLED=0 BLOGBERT_MODE=live
+# Root-owned, mode 600: operator token and Azure IDs. Values here override Environment=.
+EnvironmentFile=/etc/blogbert/operator.env
+ExecStart=/opt/blogbert/venv/bin/uvicorn app.web.main:app --host 127.0.0.1 --port 8000 --workers 1
+DynamicUser=yes
+NoNewPrivileges=yes
+ProtectSystem=strict
+ProtectHome=yes
+PrivateTmp=yes
+Restart=on-failure
+
+[Install]
+WantedBy=multi-user.target

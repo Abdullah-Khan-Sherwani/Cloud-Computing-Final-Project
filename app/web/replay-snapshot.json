@@ -1,0 +1,8 @@
+{
+  "status": "pending_live_capture",
+  "captured_at": null,
+  "source": "placeholder: no Azure evidence captured yet",
+  "firewall_logs": [],
+  "incidents": [],
+  "network": null
+}
