@@ -4,7 +4,12 @@ Azure-only university Cloud Computing final project centered on **Task 11: Netwo
 
 ## Current Status
 
-- **Stage:** Architecture plan finalized and locked (ready for Phase 0 pre-flight & Bicep/app implementation; no code or Azure resources provisioned yet).
+- **Stage:** Implemented, live-deployed in `eastasia`, end-to-end verified across Core Task 11, Task 12 SIEM, Task 6 SOAR, Task 17 IaC, and Task 18 Cost Governance; Firewall and VMs deallocated at `$0.00/hr` idle until viva.
+- **Infrastructure (Bicep IaC):** [infra/](infra/) ([infra/docs/README.md](infra/docs/README.md))
+- **Application (Lean BlogBERT + Vault + SOC View):** [app/](app/) ([app/docs/README.md](app/docs/README.md))
+- **Operator Scripts & Proof Runner:** [scripts/](scripts/) ([scripts/docs/README.md](scripts/docs/README.md))
+- **Verification Evidence:** [docs/verification-evidence.md](docs/verification-evidence.md)
+- **DDoS Design & Demo Runbook:** [docs/ddos-protection-design.md](docs/ddos-protection-design.md), [docs/demo-runbook.md](docs/demo-runbook.md)
 - **Locked architecture plan:** See [docs/architecture-plan.md](docs/architecture-plan.md).
 - **Agent rules:** See [AGENTS.md](AGENTS.md) (imported by [CLAUDE.md](CLAUDE.md)).
 - **Project brief & rubric:** See [docs/project-brief.md](docs/project-brief.md).
