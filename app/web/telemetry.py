@@ -23,7 +23,7 @@ MITRE = {
 FIREWALL_KQL = """
 union isfuzzy=true AZFWNetworkRule, AZFWApplicationRule, AZFWNatRule
 | top 50 by TimeGenerated desc
-| project time=TimeGenerated, table=Type,
+| project ['time']=TimeGenerated, table=Type,
     action=iff(Type == "AZFWNatRule", "DNAT", tostring(column_ifexists("Action", ""))),
     rule=tostring(column_ifexists("Rule", "")),
     source=tostring(column_ifexists("SourceIp", "")),
@@ -35,7 +35,7 @@ INCIDENT_KQL = """
 SecurityIncident
 | summarize arg_max(TimeGenerated, *) by IncidentNumber
 | top 10 by TimeGenerated desc
-| project time=TimeGenerated, number=IncidentNumber, title=Title, severity=Severity, status=Status
+| project ['time']=TimeGenerated, number=IncidentNumber, title=Title, severity=Severity, status=Status
 """
 IPV4 = re.compile(r"(?<![\d.])(\d{1,3})\.(\d{1,3})\.\d{1,3}\.\d{1,3}(?![\d.])")
 PRIVATE = [ipaddress.ip_network(n) for n in ("10.0.0.0/8", "172.16.0.0/12", "192.168.0.0/16", "0.0.0.0/32")]

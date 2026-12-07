@@ -44,19 +44,37 @@ if ($anyVmRunning) { Write-Warning 'One or more VMs are not deallocated. They bi
 $az = Get-BlogbertAzCli
 $start = (Get-Date -Day 1).ToString('yyyy-MM-dd')
 $end = (Get-Date).ToString('yyyy-MM-dd')
-$usage = & $az consumption usage list --start-date $start --end-date $end -o json
-if ($LASTEXITCODE -ne 0) { throw 'az consumption usage list failed. Check az login and subscription access.' }
-$rows = @($usage | ConvertFrom-Json)
-$currency = if ($rows.Count -gt 0) { $rows[0].currency } else { '' }
-Write-Host ''
-Write-Host "Month-to-date cost ($start to $end, $currency; may lag 24-48h):"
-$rows | Group-Object {
-    if ($_.instanceId -match '/resourceGroups/([^/]+)/') { $Matches[1].ToLower() } else { '(subscription-level)' }
-} | Sort-Object Name | ForEach-Object {
-    $total = ($_.Group | ForEach-Object {
-            [decimal]::Parse([string]$_.pretaxCost, [Globalization.CultureInfo]::InvariantCulture)
-        } | Measure-Object -Sum).Sum
-    Write-Host ('  {0,-30} {1,10:N2}' -f $_.Name, $total)
+$prevEap = $ErrorActionPreference
+$ErrorActionPreference = 'Continue'
+$usage = & $az consumption usage list --start-date $start --end-date $end --only-show-errors -o json
+$usageExit = $LASTEXITCODE
+$ErrorActionPreference = $prevEap
+if ($usageExit -ne 0 -or -not $usage) {
+    Write-Warning 'az consumption usage list unavailable or throttled; check Azure Cost Analysis / Education Hub in the portal.'
+}
+else {
+    $rows = @($usage | ConvertFrom-Json | Where-Object { $null -ne $_ })
+    Write-Host ''
+    if ($rows.Count -eq 0) {
+        Write-Host "Month-to-date cost ($start to $end): no usage rows returned via CLI yet (Azure for Students cost data lags 24-48h; check Education Hub / Cost Analysis)."
+    }
+    else {
+        $firstWithCurrency = $rows | Where-Object { $_.PSObject.Properties['currency'] -and $_.currency } | Select-Object -First 1
+        $currency = if ($firstWithCurrency) { $firstWithCurrency.currency } else { 'USD' }
+        Write-Host "Month-to-date cost ($start to $end, $currency; may lag 24-48h):"
+        $rows | Group-Object {
+            if ($_.instanceId -match '/resourceGroups/([^/]+)/') { $Matches[1].ToLower() } else { '(subscription-level)' }
+        } | Sort-Object Name | ForEach-Object {
+            $sum = [decimal]0
+            foreach ($r in $_.Group) {
+                $parsed = [decimal]0
+                if ($null -ne $r.pretaxCost -and [decimal]::TryParse([string]$r.pretaxCost, [Globalization.NumberStyles]::Any, [Globalization.CultureInfo]::InvariantCulture, [ref]$parsed)) {
+                    $sum += $parsed
+                }
+            }
+            Write-Host ('  {0,-30} {1,10:N2}' -f $_.Name, $sum)
+        }
+    }
 }
 
 # Idle check: firewall Throughput metric over the window. Returns 'idle', 'active' or 'unknown'.

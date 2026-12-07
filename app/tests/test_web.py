@@ -104,7 +104,9 @@ def test_closed_vault_port_returns_503(client, monkeypatch):
 
 def test_replay_mode(client):
     data = client.get("/api/soc/telemetry").json()
-    assert (data["mode"], data["status"], data["fallback_reason"]) == ("VERIFIED_REPLAY", "pending_live_capture", None)
+    assert data["mode"] == "VERIFIED_REPLAY"
+    assert data["status"] in ("pending_live_capture", "captured")
+    assert data["fallback_reason"] is None
 
 
 def test_replay_snapshot_is_masked(client, monkeypatch, tmp_path):

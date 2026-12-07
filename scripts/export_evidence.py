@@ -28,7 +28,7 @@ RFC1918 = tuple(ipaddress.ip_network(n) for n in ("10.0.0.0/8", "172.16.0.0/12",
 FIREWALL_KQL = (
     "union isfuzzy=true AZFWNetworkRule, AZFWApplicationRule, AZFWNatRule "
     "| top 50 by TimeGenerated desc "
-    "| project time=TimeGenerated, table=Type, "
+    "| project ['time']=TimeGenerated, table=Type, "
     "action=iff(Type == 'AZFWNatRule', 'DNAT', tostring(column_ifexists('Action', ''))), "
     "rule=tostring(column_ifexists('Rule', '')), "
     "source=tostring(column_ifexists('SourceIp', '')), "
@@ -40,7 +40,7 @@ INCIDENT_KQL = (
     "SecurityIncident "
     "| summarize arg_max(TimeGenerated, *) by IncidentNumber "
     "| top 10 by TimeGenerated desc "
-    "| project time=TimeGenerated, number=IncidentNumber, title=Title, severity=Severity, status=Status"
+    "| project ['time']=TimeGenerated, number=IncidentNumber, title=Title, severity=Severity, status=Status"
 )
 
 
@@ -92,6 +92,33 @@ def query_table(customer_id, kql, timespan, required=True):
     return [sanitize({k: v for k, v in r.items() if k != "TableName"}) for r in rows]
 
 
+def collect_arm_incidents():
+    sub_id = run_az(["account", "show", "--query", "id", "-o", "tsv"], required=False)
+    if not sub_id:
+        return []
+    url = (
+        f"https://management.azure.com/subscriptions/{sub_id.strip()}/resourceGroups/{RG}"
+        f"/providers/Microsoft.OperationalInsights/workspaces/{WORKSPACE}"
+        f"/providers/Microsoft.SecurityInsights/incidents?api-version=2024-03-01"
+    )
+    out = run_az(["rest", "--method", "get", "--url", url, "-o", "json"], required=False)
+    if not out:
+        return []
+    items = json.loads(out).get("value", [])
+    incidents = []
+    for item in items:
+        p = item.get("properties", {})
+        incidents.append({
+            "time": p.get("createdTimeUtc", ""),
+            "number": p.get("incidentNumber"),
+            "title": p.get("title", ""),
+            "severity": p.get("severity", ""),
+            "status": p.get("status", ""),
+        })
+    incidents.sort(key=lambda r: r.get("number") or 0, reverse=True)
+    return incidents[:10]
+
+
 def collect_network():
     rt_out = run_az(["network", "route-table", "show", "-g", RG, "-n", "rt-app", "-o", "json"], required=False)
     nsg_out = run_az(["network", "nsg", "show", "-g", RG, "-n", "nsg-data", "-o", "json"], required=False)
@@ -138,7 +165,7 @@ def main():
     ]).strip()
     timespan = f"PT{args.hours}H"
     firewall_logs = query_table(customer_id, FIREWALL_KQL, timespan, required=True)
-    incidents = query_table(customer_id, INCIDENT_KQL, timespan, required=False)
+    incidents = query_table(customer_id, INCIDENT_KQL, timespan, required=False) or collect_arm_incidents()
     network = collect_network()
 
     snapshot = {

@@ -94,8 +94,12 @@ if ($Phase -eq 'core') {
 }
 elseif ($Phase -eq 'siem') {
     if (-not $SentinelSpObjectId) {
-        $lookup = & $az ad sp show --id 98785600-1bb7-4fb9-b9fa-19afe2c8a360 --query id -o tsv 2>$null
-        if ($LASTEXITCODE -eq 0 -and $lookup) { $SentinelSpObjectId = $lookup.Trim() }
+        $prevEap = $ErrorActionPreference
+        $ErrorActionPreference = 'Continue'
+        $lookup = & $az ad sp show --id 98785600-1bb7-4fb9-b9fa-19afe2c8a360 --query id -o tsv --only-show-errors
+        $lookupExit = $LASTEXITCODE
+        $ErrorActionPreference = $prevEap
+        if ($lookupExit -eq 0 -and $lookup) { $SentinelSpObjectId = $lookup.Trim() }
     }
     $armedStr = if ($SoarArmed) { 'true' } else { 'false' }
     $azArgs += @('--parameters', "soarArmed=$armedStr", "sentinelServicePrincipalObjectId=$SentinelSpObjectId")
