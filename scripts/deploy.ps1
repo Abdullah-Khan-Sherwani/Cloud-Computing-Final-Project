@@ -1,0 +1,108 @@
+<#
+.SYNOPSIS
+    Phased Bicep deployment helper. Each phase maps to one template under infra/.
+.PARAMETER Phase
+    governance = infra/governance-shared.bicep   (subscription scope, durable rg-blogbert-gov)
+    core       = infra/main.bicep                (rg-blogbert-sec; needs SSH public key and operator /32)
+    siem       = infra/siem-soar.bicep           (rg-blogbert-sec; run after the first AZFW* rows exist)
+    rg-gov     = infra/rg-governance.bicep       (rg-blogbert-sec; RG budget and tag policy)
+.PARAMETER WhatIf
+    Run "az deployment ... what-if" instead of creating anything.
+.PARAMETER SshPublicKeyPath
+    Ed25519 public key for the core phase. Defaults to .army/blogbert-build/keys/id_ed25519.pub under the
+    repo root. Only the public key is read, and only its type and base64 part are sent.
+.PARAMETER OperatorIpCidr
+    Operator /32 CIDR for core phase IP groups. Auto-detected via Get-BlogbertPublicIp when omitted.
+.PARAMETER SoarArmed
+    Arm the SOAR Logic App during the siem phase (default is disarmed / false).
+.PARAMETER SentinelSpObjectId
+    Object ID of Microsoft Sentinel Automation SP (98785600-1bb7-4fb9-b9fa-19afe2c8a360). Looked up
+    automatically when omitted; left empty if tenant Graph lookup is restricted.
+#>
+[CmdletBinding()]
+param(
+    [Parameter(Mandatory)]
+    [ValidateSet('governance', 'core', 'siem', 'rg-gov')]
+    [string]$Phase,
+
+    [switch]$WhatIf,
+
+    [string]$SshPublicKeyPath,
+
+    [string]$OperatorIpCidr,
+
+    [switch]$SoarArmed,
+
+    [string]$SentinelSpObjectId
+)
+
+. (Join-Path $PSScriptRoot 'blogbert-common.ps1')
+
+$az = Get-BlogbertAzCli
+$repoRoot = Split-Path -Parent $PSScriptRoot
+$phases = @{
+    'governance' = @{ Scope = 'sub';   Template = 'infra/governance-shared.bicep' }
+    'core'       = @{ Scope = 'group'; Template = 'infra/main.bicep'              }
+    'siem'       = @{ Scope = 'group'; Template = 'infra/siem-soar.bicep'         }
+    'rg-gov'     = @{ Scope = 'group'; Template = 'infra/rg-governance.bicep'     }
+}
+$spec = $phases[$Phase]
+
+$templatePath = Join-Path $repoRoot $spec.Template
+if (-not (Test-Path -LiteralPath $templatePath)) { throw "Template not found: $templatePath" }
+
+& $az account set --subscription $BlogbertSubscription
+if ($LASTEXITCODE -ne 0) { throw "Could not select subscription '$BlogbertSubscription'." }
+
+if ($Phase -eq 'core') {
+    $exists = (& $az group exists --name $BlogbertRg).Trim()
+    if ($exists -ne 'true') {
+        if ($WhatIf) {
+            throw "Resource group '$BlogbertRg' does not exist yet. Create it before running -WhatIf."
+        }
+        & $az group create --name $BlogbertRg --location $BlogbertLocation `
+            --tags project=blogbert-task11 owner=abdullah environment=azure-demo -o none
+        if ($LASTEXITCODE -ne 0) { throw "Failed to create resource group '$BlogbertRg'." }
+    }
+}
+
+$verb = if ($WhatIf) { 'what-if' } else { 'create' }
+$deployName = "blogbert-$Phase-$(Get-Date -Format 'yyyyMMddHHmmss')"
+$azArgs = @('deployment', $spec.Scope, $verb, '--name', $deployName, '--template-file', $templatePath)
+
+if ($spec.Scope -eq 'sub') {
+    $azArgs += @('--location', $BlogbertLocation)
+}
+else {
+    $azArgs += @('--resource-group', $BlogbertRg)
+}
+
+if ($Phase -eq 'core') {
+    if (-not $SshPublicKeyPath) { $SshPublicKeyPath = Join-Path $repoRoot '.army/blogbert-build/keys/id_ed25519.pub' }
+    if (-not (Test-Path -LiteralPath $SshPublicKeyPath)) {
+        throw "SSH public key not found at $SshPublicKeyPath. Pass -SshPublicKeyPath."
+    }
+    $line = (Get-Content -LiteralPath $SshPublicKeyPath -TotalCount 1).Trim()
+    # Accept only an ssh-ed25519 public key. This also refuses a private key by mistake.
+    $key = [regex]::Match($line, '^(ssh-ed25519) ([A-Za-z0-9+/=]+)')
+    if (-not $key.Success) { throw "$SshPublicKeyPath is not an ssh-ed25519 public key line." }
+    if (-not $OperatorIpCidr) { $OperatorIpCidr = "$(Get-BlogbertPublicIp)/32" }
+    $azArgs += @('--parameters',
+        "operatorIpCidr=$OperatorIpCidr",
+        "adminSshPublicKey=$($key.Groups[1].Value) $($key.Groups[2].Value)")
+    Write-Host "Loaded ssh-ed25519 public key from $SshPublicKeyPath (value not printed); operatorIpCidr=$OperatorIpCidr."
+}
+elseif ($Phase -eq 'siem') {
+    if (-not $SentinelSpObjectId) {
+        $lookup = & $az ad sp show --id 98785600-1bb7-4fb9-b9fa-19afe2c8a360 --query id -o tsv 2>$null
+        if ($LASTEXITCODE -eq 0 -and $lookup) { $SentinelSpObjectId = $lookup.Trim() }
+    }
+    $armedStr = if ($SoarArmed) { 'true' } else { 'false' }
+    $azArgs += @('--parameters', "soarArmed=$armedStr", "sentinelServicePrincipalObjectId=$SentinelSpObjectId")
+    Write-Host "SIEM/SOAR parameters: soarArmed=$armedStr, sentinelSpPresent=$([bool]$SentinelSpObjectId)."
+}
+
+Write-Host "[$Phase] az deployment $($spec.Scope) $verb --template-file $($spec.Template)"
+& $az @azArgs
+if ($LASTEXITCODE -ne 0) { throw "[$Phase] $verb failed with exit code $LASTEXITCODE." }
+Write-Host "[$Phase] $verb finished at $(Get-UtcStamp)."
