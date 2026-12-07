@@ -1,0 +1,132 @@
+{
+  "$schema": "https://schema.management.azure.com/providers/Microsoft.Logic/schemas/2016-06-01/workflowdefinition.json#",
+  "contentVersion": "1.0.0.0",
+  "parameters": {
+    "$connections": { "type": "Object", "defaultValue": {} },
+    "armed": { "type": "Bool" },
+    "nrtRuleGuid": { "type": "String" },
+    "circuitBreakerRuleUri": { "type": "String" },
+    "armAudience": { "type": "String" },
+    "enableAbuseIpdbEnrichment": { "type": "Bool" },
+    "abuseIpdbSecretUri": { "type": "String" },
+    "enrichmentCanaryIp": { "type": "String" }
+  },
+  "triggers": {
+    "Microsoft_Sentinel_incident": {
+      "type": "ApiConnectionWebhook",
+      "inputs": {
+        "host": { "connection": { "name": "@parameters('$connections')['azuresentinel']['connectionId']" } },
+        "body": { "callback_url": "@{listCallbackUrl()}" },
+        "path": "/incident-creation"
+      }
+    }
+  },
+  "actions": {
+    "Filter_web_vm_source": {
+      "type": "Query",
+      "runAfter": {},
+      "inputs": {
+        "from": "@coalesce(triggerBody()?['object']?['properties']?['relatedEntities'], json('[]'))",
+        "where": "@equals(item()?['properties']?['address'], '10.11.1.4')"
+      }
+    },
+    "If_armed_and_raw_db_bypass": {
+      "type": "If",
+      "runAfter": { "Filter_web_vm_source": ["Succeeded"] },
+      "expression": {
+        "and": [
+          { "equals": ["@parameters('armed')", true] },
+          { "contains": ["@toLower(string(triggerBody()?['object']?['properties']?['relatedAnalyticRuleIds']))", "@toLower(parameters('nrtRuleGuid'))"] },
+          { "greater": ["@length(body('Filter_web_vm_source'))", 0] }
+        ]
+      },
+      "actions": {
+        "Open_vault_circuit_breaker": {
+          "type": "Http",
+          "runAfter": {},
+          "inputs": {
+            "method": "PUT",
+            "uri": "@parameters('circuitBreakerRuleUri')",
+            "authentication": { "type": "ManagedServiceIdentity", "audience": "@parameters('armAudience')" },
+            "body": {
+              "properties": {
+                "priority": 110,
+                "direction": "Inbound",
+                "access": "Deny",
+                "protocol": "Tcp",
+                "sourceAddressPrefix": "10.11.1.4/32",
+                "sourcePortRange": "*",
+                "destinationAddressPrefix": "10.11.2.4/32",
+                "destinationPortRange": "5000"
+              }
+            }
+          }
+        },
+        "Comment_containment_failed": {
+          "type": "ApiConnection",
+          "runAfter": { "Open_vault_circuit_breaker": ["Failed", "TimedOut"] },
+          "inputs": {
+            "host": { "connection": { "name": "@parameters('$connections')['azuresentinel']['connectionId']" } },
+            "method": "post",
+            "path": "/Incidents/Comment",
+            "body": {
+              "incidentArmId": "@triggerBody()?['object']?['id']",
+              "message": "<p>CONTAINMENT FAILED at @{utcNow()}: Deny-SOAR-Vault-CircuitBreaker was not written (@{outputs('Open_vault_circuit_breaker')?['statusCode']}). Contain manually.</p>"
+            }
+          }
+        },
+        "Fail_run": {
+          "type": "Terminate",
+          "runAfter": { "Comment_containment_failed": ["Succeeded", "Failed", "TimedOut"] },
+          "inputs": {
+            "runStatus": "Failed",
+            "runError": { "code": "ContainmentFailed", "message": "The NSG circuit breaker rule was not written." }
+          }
+        },
+        "If_enrichment_enabled": {
+          "type": "If",
+          "runAfter": { "Open_vault_circuit_breaker": ["Succeeded"] },
+          "expression": { "and": [{ "equals": ["@parameters('enableAbuseIpdbEnrichment')", true] }] },
+          "actions": {
+            "Get_AbuseIPDB_key": {
+              "type": "Http",
+              "runAfter": {},
+              "limit": { "timeout": "PT30S" },
+              "runtimeConfiguration": { "secureData": { "properties": ["inputs", "outputs"] } },
+              "inputs": {
+                "method": "GET",
+                "uri": "@parameters('abuseIpdbSecretUri')",
+                "authentication": { "type": "ManagedServiceIdentity", "audience": "https://vault.azure.net" }
+              }
+            },
+            "Check_AbuseIPDB": {
+              "type": "Http",
+              "runAfter": { "Get_AbuseIPDB_key": ["Succeeded"] },
+              "limit": { "timeout": "PT30S" },
+              "runtimeConfiguration": { "secureData": { "properties": ["inputs", "outputs"] } },
+              "inputs": {
+                "method": "GET",
+                "uri": "https://api.abuseipdb.com/api/v2/check",
+                "queries": { "ipAddress": "@parameters('enrichmentCanaryIp')" },
+                "headers": { "Accept": "application/json", "Key": "@body('Get_AbuseIPDB_key')?['value']" }
+              }
+            }
+          }
+        },
+        "Comment_contained": {
+          "type": "ApiConnection",
+          "runAfter": { "If_enrichment_enabled": ["Succeeded", "Failed", "TimedOut"] },
+          "inputs": {
+            "host": { "connection": { "name": "@parameters('$connections')['azuresentinel']['connectionId']" } },
+            "method": "post",
+            "path": "/Incidents/Comment",
+            "body": {
+              "incidentArmId": "@triggerBody()?['object']?['id']",
+              "message": "<p>Contained at @{utcNow()}: Deny-SOAR-Vault-CircuitBreaker (nsg-data priority 110) blocks 10.11.1.4 to 10.11.2.4:5000. Disarm before lifting it.</p><p>External enrichment (illustrative canary @{parameters('enrichmentCanaryIp')}) AbuseIPDB score: @{if(equals(parameters('enableAbuseIpdbEnrichment'), true), coalesce(outputs('Check_AbuseIPDB')?['body']?['data']?['abuseConfidenceScore'], 'not available'), 'disabled')}</p>"
+            }
+          }
+        }
+      }
+    }
+  }
+}

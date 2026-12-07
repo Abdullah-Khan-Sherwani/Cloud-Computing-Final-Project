@@ -1,0 +1,4 @@
+#cloud-config
+# No internet at boot: the vault runs on the image's Python 3.12 standard library.
+package_update: false
+package_upgrade: false

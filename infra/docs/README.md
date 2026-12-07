@@ -1,0 +1,54 @@
+# Infrastructure
+
+```text
+governance-shared.bicep (subscription)  rg-blogbert-gov, budget action group, $50 budget
+main.bicep (rg-blogbert-sec)
+  network   modules/vnetAndFwSubnets.bicep          VNet, firewall subnets, ASGs, NSGs
+  firewall  modules/firewallAndLogs.bicep           policy, IP Groups, PIPs, firewall, Log Analytics
+  routes    modules/routesAndWorkloadSubnets.bicep  UDRs, snet-app, snet-data
+  compute   modules/compute.bicep                   NICs, VMs, read-only RBAC
+  storage + modules/flowLogs.bicep (NetworkWatcherRG)
+siem-soar.bicep (rg-blogbert-sec)       Sentinel, NRT rules, email alert, SOAR
+rg-governance.bicep (rg-blogbert-sec)   $30 budget, require-`project`-tag policy
+```
+
+## Deploy order
+
+Run from the repository root.
+
+```powershell
+# Phase 0
+az deployment sub create -l eastasia -f infra/governance-shared.bicep
+
+# Phase 1
+$env:BLOGBERT_OPERATOR_IP_CIDR = '<your public IP>/32'
+$env:BLOGBERT_SSH_PUBLIC_KEY = Get-Content <path to ed25519 .pub>
+az group create -n rg-blogbert-sec -l eastasia --tags project=blogbert-task11 owner=abdullah environment=azure-demo
+az deployment group create -g rg-blogbert-sec -p infra/main.bicepparam
+
+# Phase 2, after firewall traffic shows up in AZFWNetworkRule and AZFWApplicationRule
+$sp = az ad sp show --id 98785600-1bb7-4fb9-b9fa-19afe2c8a360 --query id -o tsv
+az deployment group create -g rg-blogbert-sec -f infra/siem-soar.bicep -p sentinelServicePrincipalObjectId=$sp
+
+# Phase 3
+az deployment group create -g rg-blogbert-sec -f infra/rg-governance.bicep
+```
+
+`main.bicep -p deploySiemSoar=true` does Phase 2 as part of the main deployment.
+
+## Operating notes
+
+- **Arm / disarm SOAR:** redeploy `siem-soar.bicep` with `soarArmed=true` / `false` (default).
+  Disarm before lifting the quarantine.
+- **Redeploying `main.bicep`** rewrites the NSGs (removes the priority 110 quarantine rule) and the
+  IP Groups (back to the seeded addresses). Disarm SOAR first.
+- **A deallocated firewall** must be started before redeploying `main.bicep`; the deployment
+  declares its IP configurations and billing resumes.
+- **No `AZFW*` tables yet** makes the NRT rules and the alert fail validation. Generate traffic first.
+- **Empty `sentinelServicePrincipalObjectId`** skips the Automation Rule (`automationRuleDeployed`
+  output is `false`), so the playbook never runs by itself.
+- **AbuseIPDB:** deploy with `enableAbuseIpdbEnrichment=true`, then add the secret
+  `abuseipdb-api-key` to the Key Vault (your account needs `Key Vault Secrets Officer`).
+- **Teardown:** delete `fl-blogbert-vnet` in `NetworkWatcherRG` first, then `rg-blogbert-sec`.
+  A soft-deleted Key Vault must be purged before the same name can be reused.
+- **Paid DDoS** (`enablePaidDdosPlan=true`) costs about $2,944 a month. Use `what-if` only.

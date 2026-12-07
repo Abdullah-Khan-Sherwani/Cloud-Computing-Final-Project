@@ -1,0 +1,11 @@
+#cloud-config
+# 1 GiB swap is set up before packages install, so the 1 GiB VM does not run out of memory.
+swap:
+  filename: /swapfile
+  size: 1073741824
+  maxsize: 1073741824
+package_update: true
+packages:
+  - nginx
+  - python3-venv
+  - python3-pip
