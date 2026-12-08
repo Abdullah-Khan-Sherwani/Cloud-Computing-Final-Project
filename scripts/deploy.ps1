@@ -9,8 +9,8 @@
 .PARAMETER WhatIf
     Run "az deployment ... what-if" instead of creating anything.
 .PARAMETER SshPublicKeyPath
-    Ed25519 public key for the core phase. Defaults to .army/blogbert-build/keys/id_ed25519.pub under the
-    repo root. Only the public key is read, and only its type and base64 part are sent.
+    Ed25519 public key for the core phase. Defaults to ~/.ssh/blogbert_ed25519.pub (falling back to
+    .army/blogbert-build/keys/id_ed25519.pub). Only the public key is read, and only its type and base64 part are sent.
 .PARAMETER OperatorIpCidr
     Operator /32 CIDR for core phase IP groups. Auto-detected via Get-BlogbertPublicIp when omitted.
 .PARAMETER SoarArmed
@@ -78,7 +78,11 @@ else {
 }
 
 if ($Phase -eq 'core') {
-    if (-not $SshPublicKeyPath) { $SshPublicKeyPath = Join-Path $repoRoot '.army/blogbert-build/keys/id_ed25519.pub' }
+    if (-not $SshPublicKeyPath) {
+        $homeKey = Join-Path $env:USERPROFILE '.ssh\blogbert_ed25519.pub'
+        $localKey = Join-Path $repoRoot '.army/blogbert-build/keys/id_ed25519.pub'
+        $SshPublicKeyPath = if (Test-Path -LiteralPath $homeKey) { $homeKey } else { $localKey }
+    }
     if (-not (Test-Path -LiteralPath $SshPublicKeyPath)) {
         throw "SSH public key not found at $SshPublicKeyPath. Pass -SshPublicKeyPath."
     }

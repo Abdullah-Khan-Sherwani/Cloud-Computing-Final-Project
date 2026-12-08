@@ -61,7 +61,7 @@ Phased Bicep deployment. `-WhatIf` runs `what-if` and creates nothing.
 .\scripts\deploy.ps1 -Phase siem                   # after the first AZFW* rows exist
 .\scripts\deploy.ps1 -Phase rg-gov                 # RG $30 budget + "project" tag policy
 ```
-- `core` reads `.army/blogbert-build/keys/id_ed25519.pub` under the repo root unless you pass `-SshPublicKeyPath` and auto-detects `-OperatorIpCidr` unless overridden. Only an `ssh-ed25519` public key is accepted; a private key is refused.
+- `core` reads `~/.ssh/blogbert_ed25519.pub` (falling back to `.army/blogbert-build/keys/id_ed25519.pub`) unless you pass `-SshPublicKeyPath` and auto-detects `-OperatorIpCidr` unless overridden. Only an `ssh-ed25519` public key is accepted; a private key is refused.
 - `siem` deploys `infra/siem-soar.bicep` disarmed by default; pass `-SoarArmed` to arm `la-blogbert-soar`.
 
 ### `lift-quarantine.ps1`
