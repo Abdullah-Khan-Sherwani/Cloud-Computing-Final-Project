@@ -2,7 +2,7 @@
 
 - **Date:** 2026-12-08 · **Length:** 10 minutes, plus Q&A
 - **Placeholders:** `<INGRESS_IP>` = `pip-afw-ingress` address. `<MY_IP>` = presenter public IP. Look up both at the time. Never commit real values.
-- **Secrets:** the operator token and any SSH keys are kept outside this document. Read them from the environment or your password manager.
+- **Secrets:** the SSH private key (`~/.ssh/blogbert_ed25519`) and operator write token (`~/.ssh/blogbert-operator-token.txt`) live outside git with owner-only permissions. Never commit or print their values.
 - **Run from:** the repository root, in PowerShell (for `.ps1`) or Git Bash (for `.sh`).
 
 ---
@@ -213,7 +213,6 @@ No. It is optional enrichment on a non-critical path. Core containment works wit
 
 ## 7. Known limits (say these before the evaluator asks)
 
-- Live Azure cost figures and the DDoS plan prices are **unverified** (see `docs/ddos-protection-design.md`).
-- Scripts were validated locally only (PowerShell AST parse, Python compile, bash syntax). The live run is the first full test.
-- BlogBERT data is synthetic.
-- The `Throughput` metric name used by `check-usage.ps1 -AutoStopIfIdle` must be confirmed on the first live run.
+- DDoS paid plan USD prices should be re-checked on Microsoft's pricing page before the viva (see `docs/ddos-protection-design.md`); on `Azure for Students`, CLI cost queries (`az consumption usage list`) can lag or return empty/429, so check live credit balance in Azure Portal → Education Hub.
+- BlogBERT data is synthetic (*Mehran Metal Containers*).
+- All scripts, Firewall `Throughput` metric, Sentinel NRT/SOAR containment & recovery, and `stop-demo.ps1` / `start-demo.ps1` round-trip were live-verified on `2026-12-07` UTC (see `docs/verification-evidence.md`).

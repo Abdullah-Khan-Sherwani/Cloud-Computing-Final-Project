@@ -50,8 +50,7 @@ cost by resource group (`az consumption usage list`, which can lag 24–48 h).
 .\scripts\check-usage.ps1
 .\scripts\check-usage.ps1 -AutoStopIfIdle -IdleMinutes 60   # overnight watchdog
 ```
-`-AutoStopIfIdle` runs `stop-demo.ps1` only when the firewall is allocated and its `Throughput` metric shows no traffic
-for `-IdleMinutes`. If the metric has no data, it does **not** stop and warns. Verify the metric name on the first live run.
+`-AutoStopIfIdle` runs `stop-demo.ps1` only when the firewall is allocated and its `Throughput` metric (verified live on `afw-blogbert`) shows no traffic for `-IdleMinutes`. If the metric has no data, it does **not** stop and warns.
 
 ### `deploy.ps1`
 Phased Bicep deployment. `-WhatIf` runs `what-if` and creates nothing.
