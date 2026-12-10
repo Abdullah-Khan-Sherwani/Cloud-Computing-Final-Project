@@ -15,8 +15,13 @@ var ipGroupDefs = [
   // Starts without the operator so the live before/after Partner API test has a "before".
   { name: 'ipg-trusted-partners', addresses: [sentinelCidr] }
   { name: 'ipg-admin-ips', addresses: union([sentinelCidr], [operatorIpCidr]) }
+  // One named address set per tier; network and application rules use these, not raw CIDRs.
+  { name: 'ipg-app-subnet', addresses: [sentinelCidr, '10.11.1.0/24'] }
+  { name: 'ipg-data-subnet', addresses: [sentinelCidr, '10.11.2.0/24'] }
+  { name: 'ipg-vnet', addresses: [sentinelCidr, '10.11.0.0/16'] }
 ]
 
+// IP Group writes lock the policy that uses them, so they go one at a time and before any rule group.
 @batchSize(1)
 resource ipGroups 'Microsoft.Network/ipGroups@2024-05-01' = [
   for def in ipGroupDefs: {
@@ -72,19 +77,26 @@ func dnatRule(name string, sourceIpGroupId string, publicIp string, port string,
   translatedPort: targetPort
 }
 
-func networkRule(name string, protocol string, source string, destination string, ports string[]) object => {
-  ruleType: 'NetworkRule'
-  name: name
-  ipProtocols: [protocol]
-  sourceAddresses: [source]
-  destinationAddresses: [destination]
-  destinationPorts: ports
-}
+var ipg = toObject(ipGroupDefs, def => def.name, def => resourceId('Microsoft.Network/ipGroups', def.name))
+var toAnyAddress = { destinationAddresses: ['*'] }
 
-func appRule(name string, source string, protocols array, fqdns string[]) object => {
+func toIpGroup(id string) object => { destinationIpGroups: [id] }
+
+func networkRule(name string, protocol string, sourceIpGroupId string, destination object, ports string[]) object => union(
+  {
+    ruleType: 'NetworkRule'
+    name: name
+    ipProtocols: [protocol]
+    sourceIpGroups: [sourceIpGroupId]
+    destinationPorts: ports
+  },
+  destination
+)
+
+func appRule(name string, sourceIpGroupId string, protocols array, fqdns string[]) object => {
   ruleType: 'ApplicationRule'
   name: name
-  sourceAddresses: [source]
+  sourceIpGroups: [sourceIpGroupId]
   protocols: protocols
   targetFqdns: fqdns
 }
@@ -112,14 +124,15 @@ resource rcgDnat 'Microsoft.Network/firewallPolicies/ruleCollectionGroups@2024-0
         priority: 100
         action: { type: 'DNAT' }
         rules: [
-          dnatRule('dnat-blogbert-ui', ipGroups[0].id, pipIngress.properties.ipAddress, '80', '10.11.1.4', '8080')
-          dnatRule('dnat-partner-api', ipGroups[1].id, pipIngress.properties.ipAddress, '8443', '10.11.1.4', '8443')
-          dnatRule('dnat-app-ssh', ipGroups[2].id, pipIngress.properties.ipAddress, '2222', '10.11.1.4', '22')
-          dnatRule('dnat-data-ssh', ipGroups[2].id, pipIngress.properties.ipAddress, '2223', '10.11.2.4', '22')
+          dnatRule('dnat-blogbert-ui', ipg['ipg-demo-clients'], pipIngress.properties.ipAddress, '80', '10.11.1.4', '8080')
+          dnatRule('dnat-partner-api', ipg['ipg-trusted-partners'], pipIngress.properties.ipAddress, '8443', '10.11.1.4', '8443')
+          dnatRule('dnat-app-ssh', ipg['ipg-admin-ips'], pipIngress.properties.ipAddress, '2222', '10.11.1.4', '22')
+          dnatRule('dnat-data-ssh', ipg['ipg-admin-ips'], pipIngress.properties.ipAddress, '2223', '10.11.2.4', '22')
         ]
       }
     ]
   }
+  dependsOn: [ipGroups]
 }
 
 // Rule collection groups on one policy must be written one at a time.
@@ -130,13 +143,13 @@ resource rcgNetwork 'Microsoft.Network/firewallPolicies/ruleCollectionGroups@202
     priority: 200
     ruleCollections: [
       filterCollection('rc-net-deny', 210, 'Deny', [
-        networkRule('deny-raw-db-bypass', 'TCP', '10.11.1.0/24', '10.11.2.4', ['5432'])
-        networkRule('deny-data-all-routed-egress', 'Any', '10.11.2.0/24', '*', ['*'])
-        networkRule('deny-insecure-protos', 'TCP', '10.11.0.0/16', '*', ['21', '23', '445', '3389'])
+        networkRule('deny-raw-db-bypass', 'TCP', ipg['ipg-app-subnet'], toIpGroup(ipg['ipg-data-subnet']), ['5432'])
+        networkRule('deny-data-all-routed-egress', 'Any', ipg['ipg-data-subnet'], toAnyAddress, ['*'])
+        networkRule('deny-insecure-protos', 'TCP', ipg['ipg-vnet'], toAnyAddress, ['21', '23', '445', '3389'])
       ])
       filterCollection('rc-net-allow', 220, 'Allow', [
-        networkRule('allow-web-to-vault', 'TCP', '10.11.1.4', '10.11.2.4', ['5000'])
-        networkRule('allow-nsg-inbound-probe', 'TCP', '10.11.1.4', '10.11.2.4', ['8081'])
+        networkRule('allow-web-to-vault', 'TCP', ipg['ipg-app-subnet'], toIpGroup(ipg['ipg-data-subnet']), ['5000'])
+        networkRule('allow-nsg-inbound-probe', 'TCP', ipg['ipg-app-subnet'], toIpGroup(ipg['ipg-data-subnet']), ['8081'])
       ])
     ]
   }
@@ -150,11 +163,11 @@ resource rcgApp 'Microsoft.Network/firewallPolicies/ruleCollectionGroups@2024-05
     priority: 300
     ruleCollections: [
       filterCollection('rc-app-deny', 300, 'Deny', [
-        appRule('deny-exfil-fqdns', '10.11.1.0/24', [http, https], ['pastebin.com', 'httpbin.org', 'example.com'])
+        appRule('deny-exfil-fqdns', ipg['ipg-app-subnet'], [http, https], ['pastebin.com', 'httpbin.org', 'example.com'])
       ])
       filterCollection('rc-app-allow', 310, 'Allow', [
-        appRule('allow-ubuntu-apt', '10.11.1.0/24', [http, https], ['*.ubuntu.com', 'security.ubuntu.com', 'azure.archive.ubuntu.com'])
-        appRule('allow-approved-https', '10.11.1.0/24', [https], [
+        appRule('allow-ubuntu-apt', ipg['ipg-app-subnet'], [http, https], ['*.ubuntu.com', 'security.ubuntu.com', 'azure.archive.ubuntu.com'])
+        appRule('allow-approved-https', ipg['ipg-app-subnet'], [https], [
           'api.github.com'
           #disable-next-line no-hardcoded-env-urls
           'login.microsoftonline.com'
