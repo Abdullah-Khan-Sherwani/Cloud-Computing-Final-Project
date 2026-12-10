@@ -63,3 +63,49 @@
   - `scripts/teardown.ps1` dry-run printed safe ordered plan (`fl-blogbert-vnet` child first, then `rg-blogbert-sec`; never touches `NetworkWatcher_eastasia`, `rg-blogbert-gov`, or `IBA1`) and exited `1`.
   - Full `stop-demo.ps1` (`20:03:54Z`) -> `start-demo.ps1` (`20:16:57Z`, `afw-blogbert` `10.11.0.4`, 4 UDRs reconciled, effective routes verified, `GET /health = 200`) -> final `stop-demo.ps1` (`20:25:08Z`) -> `check-usage.ps1` (`20:25:11Z`) all exited `0`.
   - Live Firewall `Throughput` metric confirmed (`az monitor metrics list`) for `-AutoStopIfIdle`.
+
+## 4. Backlog issue #1 enhancements (`2026-12-10` UTC)
+
+Plan: `docs/backlog-issue-1-plan.md`. Key Vault shown as `kv-blogbert-<suffix>`; ingress IP as `<ingress-ip>`.
+
+### 4.1 Guardrails (D1), Sentinel connectors (A3), posture and cost (A2/A5)
+- **D1:** `rg-governance.bicep` assigned `policy-deny-nic-public-ip`, `policy-audit-subnet-nsg`, `policy-allowed-locations` (`eastasia`) to `rg-blogbert-sec` only (deploy `38 s`).
+  - Negative proof (`10:12:43Z`): tagged `nic-policy-negative-test` with a public IP -> `403 RequestDisallowedByPolicy` (`policy-deny-nic-public-ip`); nothing created.
+  - Compliance scan (`748 s`): both NICs and every resource Compliant for public IP and locations; subnet-NSG audit lists 4 subnets (the two firewall subnets cannot take an NSG; `snet-app`/`snet-data` have NSGs, but the built-in AuditIfNotExists reads a Defender assessment the free tier does not produce).
+- **A3:** Content Hub solutions `Azure Firewall` and `Azure Activity` (`3.2.2`) installed by `deploy.ps1 -Phase siem`; subscription activity log -> `law-blogbert-sec` (`diag-activity-law-blogbert`). Connector `IsConnectedQuery`: `AzureActivity`, `AZFWApplicationRule`, `AZFWNetworkRule` all `True`.
+- **A2 (Defender, Foundational CSPM):** secure score API and `Microsoft.Security/assessments` return empty on this offer; the Defender default initiative (policy states) lists for BlogBERT: Logic App resource logs, storage shared-key/network rules, VNet DDoS plan, VM vulnerability assessment, JIT, backup, encryption at host, Guest Configuration, trusted launch.
+  - Fixed two without touching the network path: `diag-la-blogbert-soar` (and `diag-la-blogbert-autostop`) send `WorkflowRuntime` to `law-blogbert-sec` -> `la-blogbert-soar` now Compliant; `alert-blogbert-service-health` (Service Health -> `ag-blogbert-sec-email`, an Advisor item).
+- **A5 (Cost Management, month to date `10:20Z`, USD):** by resource: `IBA1` disks `6.41`, `IBA1` public IP `1.11`, `pip-afw-*` `0.57`, `afw-blogbert` `0.27`, scheduled query rules `0.11`, Logic Apps `<0.01`. By `project` tag: untagged `7.52` (IBA1), `blogbert-task11` `0.94`. `check-usage.ps1` subscription figure still lags at `0.00`.
+- **Advisor (19 recommendations):** NAT gateway for outbound, D-series/Trusted Launch for VMs, firewall metrics alerting, VMSS Flex, ZRS storage, zonal disks, multi-zone firewall, Service Health alert (done).
+  - *What we'd change in production:* Firewall Standard/Premium across zones with metric alerts, Trusted Launch VMs with encryption at host and JIT, Defender for Servers plan for vulnerability assessment, ZRS storage with shared keys disabled, DDoS Network Protection on the VNet. Kept out here because each adds standing cost or touches the Task 11 data path on a Students budget.
+
+### 4.2 Firewall IP Groups (E1), Key Vault (C2), TLS (C3), scripted app deploy (C1)
+- **E1:** `ipg-app-subnet`, `ipg-data-subnet`, `ipg-vnet` (each keeps the `198.51.100.254/32` sentinel) are the sources/destinations of every network and application rule; rule and collection names unchanged, so the NRT KQL and SOAR matched live (incidents below).
+- **C2:** `kv-blogbert-<suffix>` (RBAC, soft delete 7 d, purge protection off, tagged, audit logs -> `law-blogbert-sec`); `vm-app-01` identity holds Key Vault Secrets User only. `set-vault-secrets.ps1` stored `blogbert-operator-token` from file (`20 s`, idempotent rerun). Firewall app rule `allow-key-vault` (`ipg-app-subnet` -> vault FQDN:443).
+  - On `vm-app-01`: `blogbert-secrets.service` writes `/run/blogbert/secrets.env` (tmpfs, dir `700`, file `600`) before the app starts; `/etc/blogbert/operator.env` removed (only `blogbert.env`, `600`, remains). Token digest prefix in tmpfs matched the local file (value never printed).
+  - `POST /api/v1/topics`: no token `401`, wrong token `401`, vault token `201`. After `az vm restart vm-app-01`: `https /health 200` at `+29 s`, vault token `201`.
+- **C3:** self-signed `blogbert-tls` (CN `blogbert-demo`, RSA 2048, PEM, 12 months) created in Key Vault, fetched to `/run/blogbert/tls.pem`. DNAT `dnat-blogbert-ui-https` (`ipg-demo-clients` -> `:443`). `curl -k https://<ingress-ip>/health` -> `200`; `http://<ingress-ip>/health` -> `301` to https.
+- **C1:** `deploy.ps1 -Phase app` packs committed `app/` and installs it with managed run commands (`install-blogbert` on both VMs, works on the air-gapped `vm-data-01`): `1.2 min`, both exit `0`.
+- **verify-traffic.sh (https):** external `4/4 PASS` (`:80` 301, `:443` 200, partner BLOCKED, burst `200=34`, `429=6`); app `8/8 PASS`; vault `3/3 PASS`.
+- **Routing:** next hop `vm-app-01 -> 10.11.2.4` = `VirtualAppliance 10.11.0.4`; IP Flow Verify data `:5432` from app -> Deny (`Deny-RawDB-Inbound`), `:5000` -> Allow (`Allow-Web-To-Vault`).
+
+### 4.3 SOAR cycle and auto-stop (C4)
+- Armed (`11:36:18Z`), attack probe `11:36:33Z` BLOCKED. Incident #4 `BlogBERT-NRT-Exfil-Blocked` (Medium, `11:38:31Z`), Incident #5 `BlogBERT-NRT-RawDB-Bypass` (High, `11:41:09Z`, `+4 m 36 s`).
+- `la-blogbert-soar` run `11:41:33-37Z` Succeeded: `Open_vault_circuit_breaker` Created, `Comment_contained` OK. `nsg-data` priority `110` present `11:41:41Z`; `vault/status` `503` at `11:41:59Z`; IP Flow Verify `:5000` -> Deny (`Deny-SOAR-Vault-CircuitBreaker`).
+- `lift-quarantine.ps1` (`3.3 min`): disarmed, rule removed, `200 OK` at `11:45:54Z`.
+- **C4:** Automation accounts are blocked on Azure for Students in every region (`eastasia` BadRequest; the six offered regions `RequestDisallowedByAzure`), so `la-blogbert-autostop` (Logic App, 02:00 Pakistan Standard Time, custom least-privilege role on the RG) does the same stop as `stop-demo.ps1`. Real stop on the live stack: triggered `11:46:10Z`, run Succeeded in `15 s`; VMs deallocated by `11:53Z`, firewall `0` IP configurations and `Succeeded` by `11:59:49Z`; `check-usage.ps1` (`12:00:13Z`) OK.
+- Replay snapshot refreshed before the rebuild (`export_evidence.py --hours 24`: 50 masked rows, incidents #4 and #5).
+
+### 4.4 Full rebuild from templates (A4)
+- **Before delete:** replay snapshot exported (above); SOAR disarmed and priority `110` absent.
+- **Delete:** `teardown.ps1 -ConfirmDestroy` (`12:14:33Z`): `fl-blogbert-vnet` child deleted (re-check returned `ResourceNotFound`), `rg-blogbert-sec` deleted `12:19:38Z`, soft-deleted `kv-blogbert-<suffix>` purged; **`5.5 min`** total. `NetworkWatcher_eastasia`, `rg-blogbert-gov`, `IBA1` untouched.
+- **Recreate** (same names, RG, region): `core` **`11.6 min`** (RG, `law-blogbert-sec`, VNet, firewall allocated, VMs, Key Vault), `siem` `<1 min`, `rg-gov` `0.7 min`, `set-vault-secrets.ps1` `0.4 min`, `autostop` `0.6 min`, `app` `1.2 min` (run commands exit `0` on both fresh VMs) -> about **`16 min`** from empty RG to working app (`12:36:31Z`).
+- **Workspace recovery:** recreating `law-blogbert-sec` under the same name brought back its data: `AZFWNetworkRule` 485, `AZFWApplicationRule` 300, `AzureActivity` 1068 rows, the Content Hub solutions and the incident history (#1-#5).
+- **Re-verification on the rebuilt stack:**
+  - `verify-traffic.sh` external `4/4 PASS` (`12:37:55Z`; `:80` 301, `:443` 200, partner BLOCKED, burst `200=34`, `429=6`), app `8/8 PASS`, vault `3/3 PASS`.
+  - `POST /api/v1/topics`: no token `401`, wrong `401`, vault token `201`; `/etc/blogbert` holds only `blogbert.env` (`600`), `operator.env` absent, `/run/blogbert` tmpfs (`700`/`600`); `blogbert-secrets`, `blogbert-web`, `nginx` active.
+  - Next hop `vm-app-01 -> 10.11.2.4` and `vm-data-01 -> 8.8.8.8` = `VirtualAppliance 10.11.0.4`; IP Flow Verify `:5432` Deny (`Deny-RawDB-Inbound`), `:5000` Allow (`Allow-Web-To-Vault`).
+  - Guardrails: `policy-allowed-locations`, `policy-deny-nic-public-ip`, `policy-audit-subnet-nsg`, `policy-require-project-tag` assigned; connector tables receiving fresh rows.
+  - SOAR: armed `12:42:14Z`, probe `12:42:30Z`; Incident #7 `BlogBERT-NRT-RawDB-Bypass` (High, `12:45:57Z`, `+3 m 27 s`; #6 Exfil-Blocked from the app-mode run); `la-blogbert-soar` `12:46:21-25Z` Succeeded (`Open_vault_circuit_breaker` Created, `Comment_contained` OK); priority `110` present `12:46:53Z`; `vault/status` `503` at `12:47:22Z`; IP Flow Verify `:5000` Deny (`Deny-SOAR-Vault-CircuitBreaker`).
+  - `lift-quarantine.ps1`: disarmed, rule verified absent, `200 OK` at `12:51:00Z`.
+- **Final state:** `stop-demo.ps1` (`12:51:11Z`, `8.9 min`) -> `check-usage.ps1` (`13:00:21Z`): `afw-blogbert` deallocated, both VMs `PowerState/deallocated`. Measured: start `15.1 min` (session 1, incl. https retries), stop `8.9 min`, auto-stop run `15 s` + about `13 min` to full deallocation.

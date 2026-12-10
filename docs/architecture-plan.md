@@ -1,6 +1,6 @@
 # Locked Master Architecture Plan — BlogBERT Cloud Security Edition (Task 11)
 
-> **Status:** **Final Judged & Locked Plan (`AGENTS.md` §0).** Zero application code written and zero Azure resources provisioned until Phase 0 execution begins.  
+> **Status:** **Implemented and verified** (`docs/verification-evidence.md`). Issue #1 enhancements (`docs/backlog-issue-1-plan.md`) add rule IP Groups, Key Vault secrets, TLS on `:443`, scripted app install, guardrail policies, Sentinel connectors and a nightly auto-stop.  
 > **Assigned Core Task:** **Task 11 — Network Security: VNet, DDoS Protection and Firewall** *(Official PDF p. 4)*  
 > **Submission Mode:** Individual Student (`size = 1`, IBA `khi.iba.edu.pk` **Azure for Students**, `Owner`, `East Asia`, verified `$66.70` balance on 2026-12-07, 12-month free services active until `06/17/2027`, existing `IBA1` RG left untouched).  
 > **Multi-Agent Validation:** Drafted via Hannibal's Army (`Gemini 4 Neon High` + `Gemini 4 Carbon High`), audited by Hannibal & `GPT-6.2-Astra (Medium)`, and blind-judged twice by `GPT-6.1-Terra (High)` + `GPT-6.2-Sol (Medium)` — all required minor fixes applied below.  
@@ -73,16 +73,17 @@ Instead of a synthetic toy form, this project protects a **lean, Azure-only port
 ### 3.3 Full-Mesh Symmetric UDRs & Firewall Basic Policy (`afwp-blogbert`)
 - **4 Symmetric UDRs (`disableBgpRoutePropagation: true`):** `rt-app` routes `0.0.0.0/0` & `10.11.2.0/24` → `<fwPrivateIp>`, and `rt-data` routes `0.0.0.0/0` & `10.11.1.0/24` → `<fwPrivateIp>` (`VirtualAppliance`).
 - **DNAT Rules (`rcg-dnat`, Pri `100` — Judge Fix #1: NO Wildcard `*` DNAT Source!):**
-  - `dnat-blogbert-ui`: **`ipg-demo-clients`** *(scoped to presenter/evaluator IPs + `198.51.100.254/32` sentinel — eliminates Microsoft's wildcard-DNAT implicit VNet SNAT quirk so `vm-data-01` preserves exact source `10.11.1.4`!)* `-> <pip-afw-ingress>:80` → `10.11.1.4:8080`
+  - `dnat-blogbert-ui`: **`ipg-demo-clients`** *(scoped to presenter/evaluator IPs + `198.51.100.254/32` sentinel — eliminates Microsoft's wildcard-DNAT implicit VNet SNAT quirk so `vm-data-01` preserves exact source `10.11.1.4`!)* `-> <pip-afw-ingress>:80` → `10.11.1.4:8080` (redirects to https); `dnat-blogbert-ui-https`: same source `-> :443` → `10.11.1.4:443`
   - `dnat-partner-api`: **`ipg-trusted-partners`** *(before/after IP Group test)* `-> <pip-afw-ingress>:8443` → `10.11.1.4:8443` (HTTP Partner API)
   - `dnat-app-ssh`: **`ipg-admin-ips`** *(auto-synced `/32` only during active sessions)* `-> <pip-afw-ingress>:2222` → `10.11.1.4:22`
   - `dnat-data-ssh`: **`ipg-admin-ips`** *(auto-synced `/32` only during active sessions)* `-> <pip-afw-ingress>:2223` → `10.11.2.4:22`
+- **Rule sources/destinations** below are written as CIDRs; the deployed rules reference the IP Groups `ipg-app-subnet`, `ipg-data-subnet` and `ipg-vnet` holding those ranges (plus the sentinel).
 - **Network Rules (`rcg-network`, Pri `200`):**
   - `rc-net-deny` (`210`): `deny-raw-db-bypass` (`10.11.1.0/24 -> 10.11.2.4:5432`), `deny-data-all-routed-egress` (`10.11.2.0/24 -> *`), `deny-insecure-protos` (`10.11.0.0/16 -> :21,:23,:445,:3389`).
   - `rc-net-allow` (`220`): `allow-web-to-vault` (`10.11.1.4 -> 10.11.2.4:5000`), **`allow-nsg-inbound-probe`** (`10.11.1.4 -> 10.11.2.4:8081` — proves `nsg-data` Inbound `400` drops `:8081` independently of Firewall!).
 - **Application Rules (`rcg-app`, Pri `300`):**
   - `rc-app-deny` (`300`): `deny-exfil-fqdns` (`10.11.1.0/24 -> pastebin.com, httpbin.org, example.com` HTTP/HTTPS).
-  - `rc-app-allow` (`310`): `allow-ubuntu-apt` (`10.11.1.0/24 -> *.ubuntu.com, security.ubuntu.com, azure.archive.ubuntu.com` HTTP `:80` + HTTPS `:443`) + `allow-approved-https` (`10.11.1.0/24 -> api.github.com, login.microsoftonline.com, management.azure.com, api.loganalytics.azure.com, pypi.org, files.pythonhosted.org` HTTPS `:443`).
+  - `rc-app-allow` (`310`): `allow-ubuntu-apt` (`10.11.1.0/24 -> *.ubuntu.com, security.ubuntu.com, azure.archive.ubuntu.com` HTTP `:80` + HTTPS `:443`) + `allow-approved-https` (`10.11.1.0/24 -> api.github.com, login.microsoftonline.com, management.azure.com, api.loganalytics.azure.com, pypi.org, files.pythonhosted.org` HTTPS `:443`) + `allow-key-vault` (`10.11.1.0/24 -> <vault>.vault.azure.net` HTTPS `:443`).
 
 ### 3.4 Azure DDoS Protection (Task 11 #2)
 - Active free **Azure Infrastructure DDoS** on `pip-afw-ingress` + dated **`docs/ddos-protection-design.md`** (Infrastructure vs. IP `$199/mo` vs. Network `$2,944/mo` with 15-PIP crossover, portal setup, metrics, removal, Azure DDoS Simulation ROE) + `enablePaidDdosPlan` property owned directly inside **`vnetAndFwSubnets.bicep`** (no duplicate VNet declaration — Judge Fix #4!).
