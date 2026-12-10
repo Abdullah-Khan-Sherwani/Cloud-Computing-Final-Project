@@ -21,3 +21,6 @@ existing environment, then the A4 rebuild. Every session ends with `stop-demo.ps
 - Rule and collection names stay identical (Sentinel NRT KQL and SOAR depend on them).
 - Secrets go to Key Vault from files only; nothing secret is printed, logged or committed.
 - Disarm SOAR before deleting `nsg-data` priority 110.
+
+## Open items
+- Next live session: narrow the `allow-key-vault` application rule source from `ipg-app-subnet` to `ipg-vm-app-01` (only vm-app-01 reads the vault); it changes a live firewall rule, so it waits for a deploy with the stack running.
