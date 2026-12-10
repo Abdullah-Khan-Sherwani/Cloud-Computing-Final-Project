@@ -57,7 +57,7 @@ Instead of a synthetic toy form, this project protects a **lean, Azure-only port
   - `AzureFirewallManagementSubnet` (`10.11.0.64/26`, no NSG/UDR) → Basic mgmt NIC (`pip-afw-mgmt`)
   - `snet-app` (`10.11.1.0/24`, `nsg-app`, `rt-app`) → `vm-app-01` (`10.11.1.4`, `Standard_B2ats_v2`, 64 GiB Free P6 SSD, **0 Public IPs**, `asg-blogbert-web`)
   - `snet-data` (`10.11.2.0/24`, `nsg-data`, `rt-data`) → `vm-data-01` (`10.11.2.4`, `Standard_B2ats_v2`, 64 GiB Free P6 SSD, **0 Public IPs**, `asg-blogbert-vault`)
-- **Supporting Resources:** `stblogbert<unique>` (Standard LRS, raw VNet Flow Log sink), `law-blogbert-sec` (Log Analytics + Sentinel), `kv-blogbert-<unique>` (optional AbuseIPDB secret store).
+- **Supporting Resources:** `stblogbert<unique>` (Standard LRS, raw VNet Flow Log sink), `law-blogbert-sec` (Log Analytics + Sentinel), `kv-blogbert-<unique>` (RBAC; operator token, self-signed TLS certificate, optional AbuseIPDB key; data plane open only to the firewall egress IP and the operator IP).
 - **Intentionally Deferred Off Critical Path:** Hub-and-Spoke VNet peering (extra transfer fees & routing complexity), VNet Service Endpoints (override `0.0.0.0/0` UDRs and bypass Azure Firewall!), and Defender Paid JIT (requires paid Servers Plan 2).
 
 ### 3.2 Zero-Trust Single-Protocol ASG + NSG Rules (Independent Outbound AND Inbound Denies!)
