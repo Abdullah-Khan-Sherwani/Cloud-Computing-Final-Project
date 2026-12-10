@@ -97,7 +97,7 @@ else {
 }
 
 # Step 5: role definitions live at subscription level and outlive the RG they were scoped to.
-$roleFilter = { $_.roleName -like 'BlogBERT *' -and @($_.assignableScopes | Where-Object { $_ -like "*/resourceGroups/$ProjectRg" }).Count -gt 0 }
+$roleFilter = { $_.roleName -like 'BlogBERT *' -and @($_.assignableScopes).Count -eq 1 -and $_.assignableScopes[0] -like "*/resourceGroups/$ProjectRg" }
 $roles = @((& $az role definition list --custom-role-only true -o json | ConvertFrom-Json) | Where-Object $roleFilter)
 foreach ($role in $roles) {
     & $az rest --method delete --url "https://management.azure.com$($role.id)?api-version=2022-04-01" -o none

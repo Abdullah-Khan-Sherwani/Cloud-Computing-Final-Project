@@ -77,7 +77,8 @@ az deployment group create -g rg-blogbert-sec -f infra/auto-stop.bicep
   outbound IP ranges in `ipRules` (shared, wide), or a Standard Logic App with VNet integration and a
   private endpoint on the vault.
 - **Teardown:** delete `fl-blogbert-vnet` in `NetworkWatcherRG` first, then `rg-blogbert-sec`, then
-  purge the soft-deleted Key Vault (same name on rebuild). `scripts/teardown.ps1` does all three.
+  purge the soft-deleted Key Vault (same name on rebuild). `scripts/teardown.ps1` does all three,
+  then removes the subscription-level leftovers (activity-log diagnostic setting, BlogBERT custom roles).
 - **Auto-stop:** `la-blogbert-autostop` deallocates `afw-blogbert` and both VMs every night at
   02:00 Asia/Karachi, over REST, with a custom role limited to that. Azure for Students cannot create
   an Automation account in any region it allows, so this is a Logic App, not a runbook.
