@@ -9,6 +9,10 @@ resource firewall 'Microsoft.Network/azureFirewalls@2024-05-01' existing = {
   name: 'afw-blogbert'
 }
 
+resource law 'Microsoft.OperationalInsights/workspaces@2023-09-01' existing = {
+  name: 'law-blogbert-sec'
+}
+
 var vmNames = ['vm-app-01', 'vm-data-01']
 var arm = environment().resourceManager
 var msi = {
@@ -66,6 +70,16 @@ resource stopper 'Microsoft.Logic/workflows@2019-05-01' = {
         })
       )
     }
+  }
+}
+
+// A failed 02:00 run shows up in law-blogbert-sec (also the Defender Logic App logging recommendation).
+resource stopperDiagnostics 'Microsoft.Insights/diagnosticSettings@2021-05-01-preview' = {
+  name: 'diag-la-blogbert-autostop'
+  scope: stopper
+  properties: {
+    workspaceId: law.id
+    logs: [{ category: 'WorkflowRuntime', enabled: true }]
   }
 }
 
