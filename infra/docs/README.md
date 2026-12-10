@@ -10,7 +10,8 @@ main.bicep (rg-blogbert-sec)
   key-vault modules/keyVault.bicep                  vault for the operator token and TLS cert
   storage + modules/flowLogs.bicep (NetworkWatcherRG)
 siem-soar.bicep (rg-blogbert-sec)       Sentinel, NRT rules, email alert, SOAR
-rg-governance.bicep (rg-blogbert-sec)   $30 budget, require-`project`-tag policy
+rg-governance.bicep (rg-blogbert-sec)   $30 budget, require-`project`-tag policy, guardrail policies
+auto-stop.bicep (rg-blogbert-sec)       nightly 02:00 PKT stop Logic App, custom stop-only role
 ```
 
 ## Deploy order
@@ -33,6 +34,9 @@ az deployment group create -g rg-blogbert-sec -f infra/siem-soar.bicep -p sentin
 
 # Phase 3
 az deployment group create -g rg-blogbert-sec -f infra/rg-governance.bicep
+
+# Auto-stop (any time after Phase 1)
+az deployment group create -g rg-blogbert-sec -f infra/auto-stop.bicep
 ```
 
 `main.bicep -p deploySiemSoar=true` does Phase 2 as part of the main deployment.
@@ -55,4 +59,7 @@ az deployment group create -g rg-blogbert-sec -f infra/rg-governance.bicep
   `abuseipdb-api-key` to the project Key Vault.
 - **Teardown:** delete `fl-blogbert-vnet` in `NetworkWatcherRG` first, then `rg-blogbert-sec`, then
   purge the soft-deleted Key Vault (same name on rebuild). `scripts/teardown.ps1` does all three.
+- **Auto-stop:** `la-blogbert-autostop` deallocates `afw-blogbert` and both VMs every night at
+  02:00 Asia/Karachi, over REST, with a custom role limited to that. Azure for Students cannot create
+  an Automation account in any region it allows, so this is a Logic App, not a runbook.
 - **Paid DDoS** (`enablePaidDdosPlan=true`) costs about $2,944 a month. Use `what-if` only.

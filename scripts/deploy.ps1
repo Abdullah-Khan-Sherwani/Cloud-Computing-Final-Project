@@ -5,7 +5,8 @@
     governance = infra/governance-shared.bicep   (subscription scope, durable rg-blogbert-gov)
     core       = infra/main.bicep                (rg-blogbert-sec; needs SSH public key and operator /32)
     siem       = infra/siem-soar.bicep           (rg-blogbert-sec; run after the first AZFW* rows exist)
-    rg-gov     = infra/rg-governance.bicep       (rg-blogbert-sec; RG budget and tag policy)
+    rg-gov     = infra/rg-governance.bicep       (rg-blogbert-sec; RG budget, tag and guardrail policies)
+    autostop   = infra/auto-stop.bicep           (rg-blogbert-sec; nightly 02:00 PKT stop Logic App)
 .PARAMETER WhatIf
     Run "az deployment ... what-if" instead of creating anything.
 .PARAMETER SshPublicKeyPath
@@ -22,7 +23,7 @@
 [CmdletBinding()]
 param(
     [Parameter(Mandatory)]
-    [ValidateSet('governance', 'core', 'siem', 'rg-gov')]
+    [ValidateSet('governance', 'core', 'siem', 'rg-gov', 'autostop')]
     [string]$Phase,
 
     [switch]$WhatIf,
@@ -45,6 +46,7 @@ $phases = @{
     'core'       = @{ Scope = 'group'; Template = 'infra/main.bicep'              }
     'siem'       = @{ Scope = 'group'; Template = 'infra/siem-soar.bicep'         }
     'rg-gov'     = @{ Scope = 'group'; Template = 'infra/rg-governance.bicep'     }
+    'autostop'   = @{ Scope = 'group'; Template = 'infra/auto-stop.bicep'         }
 }
 $spec = $phases[$Phase]
 
