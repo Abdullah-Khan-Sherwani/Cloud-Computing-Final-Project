@@ -21,7 +21,19 @@ secret() {
     | python3 -c 'import json, sys; sys.stdout.write(json.load(sys.stdin)["value"])'
 }
 
-printf 'BLOGBERT_OPERATOR_TOKEN=%s\n' "$(secret blogbert-operator-token)" > "$OUT/secrets.env.tmp"
+# Read everything before writing anything: a failed or empty read exits non-zero, so the app and
+# nginx (which require this unit) never start without their token and certificate.
+fail() { echo "fetch-secrets: $1" >&2; exit 1; }
+[ -n "$access_token" ] || fail "no managed identity token"
+token=$(secret blogbert-operator-token) || fail "cannot read blogbert-operator-token"
+[ -n "$token" ] || fail "blogbert-operator-token is empty"
+pem=$(secret blogbert-tls) || fail "cannot read blogbert-tls"
+case "$pem" in
+  *"PRIVATE KEY-----"*"BEGIN CERTIFICATE"* | *"BEGIN CERTIFICATE"*"PRIVATE KEY-----"*) ;;
+  *) fail "blogbert-tls is not a PEM key and certificate" ;;
+esac
+
+printf 'BLOGBERT_OPERATOR_TOKEN=%s\n' "$token" > "$OUT/secrets.env.tmp"
 mv "$OUT/secrets.env.tmp" "$OUT/secrets.env"
-secret blogbert-tls > "$OUT/tls.pem.tmp"
+printf '%s\n' "$pem" > "$OUT/tls.pem.tmp"
 mv "$OUT/tls.pem.tmp" "$OUT/tls.pem"
