@@ -62,8 +62,15 @@ module compute 'modules/compute.bicep' = {
     snetDataId: routes.outputs.snetDataId
     asgWebId: network.outputs.asgWebId
     asgVaultId: network.outputs.asgVaultId
-    lawName: last(split(firewall.outputs.lawId, '/'))
     adminSshPublicKey: adminSshPublicKey
+  }
+}
+
+module appVmAccess 'modules/appVmAccess.bicep' = {
+  name: 'app-vm-access'
+  params: {
+    principalId: compute.outputs.appPrincipalId
+    lawName: last(split(firewall.outputs.lawId, '/'))
   }
 }
 

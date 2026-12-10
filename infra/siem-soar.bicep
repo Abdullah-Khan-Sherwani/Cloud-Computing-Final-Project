@@ -1,6 +1,6 @@
 // Phase 2 (Tasks 12 and 6): Sentinel, detections, email alert and the SOAR playbook.
 // Deploy only after firewall traffic has created the AZFW* tables.
-import { tags, keyVaultName, workspaceName, keyVaultSecretsUserRoleGuid } from 'modules/shared.bicep'
+import { tags, keyVaultName, workspaceName } from 'modules/shared.bicep'
 
 param location string = resourceGroup().location
 
@@ -255,61 +255,16 @@ resource playbookDiagnostics 'Microsoft.Insights/diagnosticSettings@2021-05-01-p
 
 // ---- Permissions ----
 
-var sentinelResponderRole = subscriptionResourceId('Microsoft.Authorization/roleDefinitions', '3e150937-b8fe-4cfb-8069-0eaf05ecd056')
 var automationContributorRole = subscriptionResourceId('Microsoft.Authorization/roleDefinitions', 'f4c81013-99ee-4d62-a7ee-b3f1f648599a')
-var keyVaultSecretsUserRole = subscriptionResourceId('Microsoft.Authorization/roleDefinitions', keyVaultSecretsUserRoleGuid)
 
-resource nsgRuleWriterRole 'Microsoft.Authorization/roleDefinitions@2022-04-01' = {
-  name: guid(resourceGroup().id, 'blogbert-nsg-rule-writer')
-  properties: {
-    roleName: 'BlogBERT NSG Rule Writer (${uniqueString(resourceGroup().id)})'
-    description: 'Read an NSG and write its security rules.'
-    assignableScopes: [resourceGroup().id]
-    permissions: [
-      {
-        actions: [
-          'Microsoft.Network/networkSecurityGroups/read'
-          'Microsoft.Network/networkSecurityGroups/securityRules/read'
-          'Microsoft.Network/networkSecurityGroups/securityRules/write'
-        ]
-      }
-    ]
-  }
-}
-
-resource playbookNsgWrite 'Microsoft.Authorization/roleAssignments@2022-04-01' = {
-  name: guid(nsgData.id, playbook.id, nsgRuleWriterRole.id)
-  scope: nsgData
-  properties: {
-    roleDefinitionId: nsgRuleWriterRole.id
+module playbookAccess 'modules/playbookAccess.bicep' = {
+  name: 'playbook-access'
+  params: {
     principalId: playbook.identity.principalId
-    principalType: 'ServicePrincipal'
-  }
-}
-
-resource playbookResponder 'Microsoft.Authorization/roleAssignments@2022-04-01' = {
-  name: guid(law.id, playbook.id, sentinelResponderRole)
-  scope: law
-  properties: {
-    roleDefinitionId: sentinelResponderRole
-    principalId: playbook.identity.principalId
-    principalType: 'ServicePrincipal'
-  }
-}
-
-resource abuseIpdbSecret 'Microsoft.KeyVault/vaults/secrets@2023-07-01' existing = {
-  parent: keyVault
-  name: 'abuseipdb-api-key'
-}
-
-// Only that one secret: the vault also holds the operator token and the TLS key.
-resource playbookSecretRead 'Microsoft.Authorization/roleAssignments@2022-04-01' = if (enableAbuseIpdbEnrichment) {
-  name: guid(abuseIpdbSecret.id, playbook.id, keyVaultSecretsUserRole)
-  scope: abuseIpdbSecret
-  properties: {
-    roleDefinitionId: keyVaultSecretsUserRole
-    principalId: playbook.identity.principalId
-    principalType: 'ServicePrincipal'
+    workspaceName: law.name
+    nsgName: nsgData.name
+    keyVaultName: keyVault.name
+    readAbuseIpdbSecret: enableAbuseIpdbEnrichment
   }
 }
 
@@ -356,7 +311,7 @@ resource automationRule 'Microsoft.SecurityInsights/automationRules@2024-03-01' 
       }
     ]
   }
-  dependsOn: [sentinelRunsPlaybooks, playbookNsgWrite, playbookResponder]
+  dependsOn: [sentinelRunsPlaybooks, playbookAccess]
 }
 
 output automationRuleDeployed bool = wireAutomation

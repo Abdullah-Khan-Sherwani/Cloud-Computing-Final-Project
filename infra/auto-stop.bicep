@@ -85,37 +85,7 @@ resource stopperDiagnostics 'Microsoft.Insights/diagnosticSettings@2021-05-01-pr
   }
 }
 
-// Only what the stop needs: read and rewrite the firewall (which re-references its policy) and
-// deallocate the VMs, plus the operation reads the HTTP actions poll.
-resource stopperRole 'Microsoft.Authorization/roleDefinitions@2022-04-01' = {
-  name: guid(resourceGroup().id, 'blogbert-autostop')
-  properties: {
-    roleName: 'BlogBERT auto-stop (${resourceGroup().name})'
-    description: 'Deallocate the BlogBERT firewall and VMs.'
-    type: 'CustomRole'
-    assignableScopes: [resourceGroup().id]
-    permissions: [
-      {
-        actions: [
-          'Microsoft.Network/azureFirewalls/read'
-          'Microsoft.Network/azureFirewalls/write'
-          'Microsoft.Network/firewallPolicies/read'
-          'Microsoft.Network/firewallPolicies/join/action'
-          'Microsoft.Network/locations/operations/read'
-          'Microsoft.Compute/virtualMachines/read'
-          'Microsoft.Compute/virtualMachines/deallocate/action'
-          'Microsoft.Compute/locations/operations/read'
-        ]
-      }
-    ]
-  }
-}
-
-resource stopperAssignment 'Microsoft.Authorization/roleAssignments@2022-04-01' = {
-  name: guid(resourceGroup().id, stopper.id, stopperRole.id)
-  properties: {
-    roleDefinitionId: stopperRole.id
-    principalId: stopper.identity.principalId
-    principalType: 'ServicePrincipal'
-  }
+module stopperAccess 'modules/autoStopAccess.bicep' = {
+  name: 'autostop-access'
+  params: { principalId: stopper.identity.principalId }
 }

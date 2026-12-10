@@ -1,4 +1,4 @@
-// The two private VMs and the web VM's read-only identity.
+// The two private VMs; vm-app-01's identity gets its roles in appVmAccess.bicep and keyVault.bicep.
 import { tags, vmNames } from 'shared.bicep'
 
 param location string
@@ -6,7 +6,6 @@ param snetAppId string
 param snetDataId string
 param asgWebId string
 param asgVaultId string
-param lawName string
 
 @description('Ed25519 public key for azureuser.')
 param adminSshPublicKey string
@@ -103,32 +102,5 @@ resource vms 'Microsoft.Compute/virtualMachines@2024-07-01' = [
     }
   }
 ]
-
-// Log Analytics Reader and Reader only: the SOC view must never write.
-resource law 'Microsoft.OperationalInsights/workspaces@2023-09-01' existing = {
-  name: lawName
-}
-
-var logAnalyticsReaderRole = subscriptionResourceId('Microsoft.Authorization/roleDefinitions', '73c42c96-874c-492b-b04d-ab87d138a893')
-var readerRole = subscriptionResourceId('Microsoft.Authorization/roleDefinitions', 'acdd72a7-3385-48ef-bd42-f606fba81ae7')
-
-resource appLogReader 'Microsoft.Authorization/roleAssignments@2022-04-01' = {
-  name: guid(law.id, 'vm-app-01', logAnalyticsReaderRole)
-  scope: law
-  properties: {
-    roleDefinitionId: logAnalyticsReaderRole
-    principalId: vms[0].identity.principalId
-    principalType: 'ServicePrincipal'
-  }
-}
-
-resource appRgReader 'Microsoft.Authorization/roleAssignments@2022-04-01' = {
-  name: guid(resourceGroup().id, 'vm-app-01', readerRole)
-  properties: {
-    roleDefinitionId: readerRole
-    principalId: vms[0].identity.principalId
-    principalType: 'ServicePrincipal'
-  }
-}
 
 output appPrincipalId string = vms[0].identity.principalId

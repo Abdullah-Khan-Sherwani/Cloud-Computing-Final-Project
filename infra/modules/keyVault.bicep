@@ -27,7 +27,7 @@ var certificatesOfficerRole = subscriptionResourceId('Microsoft.Authorization/ro
 
 // Vault scope: the secrets do not exist at deploy time. The vault holds only BlogBERT secrets.
 resource appSecretsUser 'Microsoft.Authorization/roleAssignments@2022-04-01' = {
-  name: guid(vault.id, 'vm-app-01', secretsUserRole)
+  name: guid(vault.id, appPrincipalId, secretsUserRole)
   scope: vault
   properties: {
     roleDefinitionId: secretsUserRole
@@ -44,6 +44,7 @@ resource operatorRoles 'Microsoft.Authorization/roleAssignments@2022-04-01' = [
     properties: {
       roleDefinitionId: role
       principalId: deployer().objectId
+      principalType: 'User'
     }
   }
 ]

@@ -6,14 +6,19 @@ main.bicep (rg-blogbert-sec)
   network   modules/vnetAndFwSubnets.bicep          VNet, firewall subnets, ASGs, NSGs
   firewall  modules/firewallAndLogs.bicep           policy, IP Groups, PIPs, firewall, Log Analytics
   routes    modules/routesAndWorkloadSubnets.bicep  UDRs, snet-app, snet-data
-  compute   modules/compute.bicep                   NICs, VMs, read-only RBAC
+  compute   modules/compute.bicep                   NICs, VMs
+  access    modules/appVmAccess.bicep               vm-app-01 read-only RBAC
   key-vault modules/keyVault.bicep                  vault for the operator token and TLS cert
   storage + modules/flowLogs.bicep (NetworkWatcherRG)
-siem-soar.bicep (rg-blogbert-sec)       Sentinel, NRT rules, email alert, SOAR
+siem-soar.bicep (rg-blogbert-sec)       Sentinel, NRT rules, email alert, SOAR (+ playbookAccess.bicep)
 rg-governance.bicep (rg-blogbert-sec)   $30 budget, require-`project`-tag policy, guardrail policies
 app.bicep (rg-blogbert-sec)             run commands that install app/ on both VMs
-auto-stop.bicep (rg-blogbert-sec)       nightly 02:00 PKT stop Logic App, custom stop-only role
+auto-stop.bicep (rg-blogbert-sec)       nightly 02:00 PKT stop Logic App (+ autoStopAccess.bicep: stop-only role)
 ```
+
+Role assignment names are `guid(scope, principalId, role)`, so a recreated identity gets a fresh
+assignment. The `*Access.bicep` modules exist because a resource's principal ID is only known at
+runtime and a module parameter is the way to use it in a name.
 
 ## Deploy order
 
