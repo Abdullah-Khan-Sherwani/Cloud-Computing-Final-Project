@@ -18,3 +18,7 @@ var alertEmails = [
   'redacted@example.com'
   'redacted@example.com'
 ]
+
+@export()
+@description('The project Key Vault name; the same in every rebuild of the resource group.')
+func keyVaultName(resourceGroupId string) string => take('kv-blogbert-${uniqueString(resourceGroupId)}', 24)

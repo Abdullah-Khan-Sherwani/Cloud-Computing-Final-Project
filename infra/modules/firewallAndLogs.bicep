@@ -8,6 +8,9 @@ param firewallMgmtSubnetId string
 @description('Presenter public IP as a /32.')
 param operatorIpCidr string
 
+@description('vm-app-01 reads its secrets from this vault at boot.')
+param keyVaultName string
+
 var sentinelCidr = '198.51.100.254/32'
 
 var ipGroupDefs = [
@@ -177,6 +180,7 @@ resource rcgApp 'Microsoft.Network/firewallPolicies/ruleCollectionGroups@2024-05
           'pypi.org'
           'files.pythonhosted.org'
         ])
+        appRule('allow-key-vault', ipg['ipg-app-subnet'], [https], ['${keyVaultName}${environment().suffixes.keyvaultDns}'])
       ])
     ]
   }

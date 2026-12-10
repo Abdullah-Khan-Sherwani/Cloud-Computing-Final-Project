@@ -15,6 +15,9 @@ $BlogbertVms          = @('vm-app-01', 'vm-data-01')
 $BlogbertWorkspace    = 'law-blogbert-sec'
 # Content Hub solutions that provide the Azure Firewall and Azure Activity data connectors.
 $BlogbertSentinelSolutions = @('sentinel4azurefirewall.sentinel4azurefirewall', 'azuresentinel.azure-sentinel-solution-azureactivity')
+# Key Vault object names; app/web/fetch-secrets.sh reads the same two.
+$BlogbertTokenSecret  = 'blogbert-operator-token'
+$BlogbertTlsCert      = 'blogbert-tls'
 # RFC 5737 documentation sentinel. Every IP group must keep it, so no group is ever empty.
 $BlogbertSentinelCidr = '198.51.100.254/32'
 
@@ -44,6 +47,14 @@ function Get-BlogbertVmPowerState {
     param([Parameter(Mandatory)][string]$Name)
     $vm = Get-AzVM -ResourceGroupName $BlogbertRg -Name $Name -Status
     ($vm.Statuses | Where-Object { $_.Code -like 'PowerState/*' }).Code
+}
+
+function Get-BlogbertKeyVaultName {
+    # The vault name carries a uniqueString suffix from Bicep (shared.bicep keyVaultName).
+    $az = Get-BlogbertAzCli
+    $name = & $az keyvault list --resource-group $BlogbertRg --query "[?starts_with(name, 'kv-blogbert-')].name | [0]" -o tsv
+    if ($LASTEXITCODE -ne 0 -or -not $name) { throw "No kv-blogbert-* Key Vault in $BlogbertRg. Deploy the core phase first." }
+    $name.Trim()
 }
 
 function Get-BlogbertIngressIp {

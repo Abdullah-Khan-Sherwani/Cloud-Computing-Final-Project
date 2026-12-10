@@ -1,12 +1,14 @@
 [Unit]
 Description=BlogBERT Cloud Security Edition web app
-After=network.target
+Requires=blogbert-secrets.service
+After=network.target blogbert-secrets.service
 
 [Service]
 WorkingDirectory=/opt/blogbert
 Environment=BLOGBERT_ENV=azure-demo BLOGBERT_PAID_PRODUCT_ENABLED=0 BLOGBERT_PUBLISH_ENABLED=0 BLOGBERT_MODE=live
-# Root-owned, mode 600: operator token and Azure IDs. Values here override Environment=.
-EnvironmentFile=/etc/blogbert/operator.env
+# Azure IDs (root, mode 600), then the operator token from Key Vault on tmpfs. Both override Environment=.
+EnvironmentFile=/etc/blogbert/blogbert.env
+EnvironmentFile=/run/blogbert/secrets.env
 ExecStart=/opt/blogbert/venv/bin/uvicorn app.web.main:app --host 127.0.0.1 --port 8000 --workers 1
 DynamicUser=yes
 NoNewPrivileges=yes

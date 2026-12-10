@@ -1,6 +1,6 @@
 // Phase 2 (Tasks 12 and 6): Sentinel, detections, email alert and the SOAR playbook.
 // Deploy only after firewall traffic has created the AZFW* tables.
-import { tags } from 'modules/shared.bicep'
+import { tags, keyVaultName } from 'modules/shared.bicep'
 
 param location string = resourceGroup().location
 
@@ -183,19 +183,12 @@ resource serviceHealthAlert 'Microsoft.Insights/activityLogAlerts@2020-10-01' = 
   }
 }
 
-// ---- Optional AbuseIPDB secret store ----
-// The operator adds the secret `abuseipdb-api-key` by hand; it never passes through a template.
+// ---- Optional AbuseIPDB secret ----
+// The project vault comes from main.bicep. The operator adds `abuseipdb-api-key` by hand; it never
+// passes through a template.
 
-resource keyVault 'Microsoft.KeyVault/vaults@2023-07-01' = if (enableAbuseIpdbEnrichment) {
-  name: take('kv-blogbert-${uniqueString(resourceGroup().id)}', 24)
-  location: location
-  tags: tags
-  properties: {
-    sku: { family: 'A', name: 'standard' }
-    tenantId: tenant().tenantId
-    enableRbacAuthorization: true
-    softDeleteRetentionInDays: 7
-  }
+resource keyVault 'Microsoft.KeyVault/vaults@2023-07-01' existing = {
+  name: keyVaultName(resourceGroup().id)
 }
 
 // ---- SOAR ----
@@ -239,7 +232,7 @@ resource playbook 'Microsoft.Logic/workflows@2019-05-01' = {
       circuitBreakerRuleUri: { value: '${environment().resourceManager}${skip(nsgData.id, 1)}/securityRules/Deny-SOAR-Vault-CircuitBreaker?api-version=2024-05-01' }
       armAudience: { value: environment().resourceManager }
       enableAbuseIpdbEnrichment: { value: enableAbuseIpdbEnrichment }
-      abuseIpdbSecretUri: { value: enableAbuseIpdbEnrichment ? '${keyVault!.properties.vaultUri}secrets/abuseipdb-api-key?api-version=7.4' : '' }
+      abuseIpdbSecretUri: { value: enableAbuseIpdbEnrichment ? '${keyVault.properties.vaultUri}secrets/abuseipdb-api-key?api-version=7.4' : '' }
       enrichmentCanaryIp: { value: enrichmentCanaryIp }
     }
   }
@@ -299,7 +292,7 @@ resource playbookResponder 'Microsoft.Authorization/roleAssignments@2022-04-01' 
   }
 }
 
-// Scoped to the vault, which holds only the one secret (the secret does not exist at deploy time).
+// Scoped to the vault (the secret does not exist at deploy time).
 resource playbookSecretRead 'Microsoft.Authorization/roleAssignments@2022-04-01' = if (enableAbuseIpdbEnrichment) {
   name: guid(resourceGroup().id, playbook.id, keyVaultSecretsUserRole)
   scope: keyVault

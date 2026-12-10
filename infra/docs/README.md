@@ -7,6 +7,7 @@ main.bicep (rg-blogbert-sec)
   firewall  modules/firewallAndLogs.bicep           policy, IP Groups, PIPs, firewall, Log Analytics
   routes    modules/routesAndWorkloadSubnets.bicep  UDRs, snet-app, snet-data
   compute   modules/compute.bicep                   NICs, VMs, read-only RBAC
+  key-vault modules/keyVault.bicep                  vault for the operator token and TLS cert
   storage + modules/flowLogs.bicep (NetworkWatcherRG)
 siem-soar.bicep (rg-blogbert-sec)       Sentinel, NRT rules, email alert, SOAR
 rg-governance.bicep (rg-blogbert-sec)   $30 budget, require-`project`-tag policy
@@ -47,8 +48,11 @@ az deployment group create -g rg-blogbert-sec -f infra/rg-governance.bicep
 - **No `AZFW*` tables yet** makes the NRT rules and the alert fail validation. Generate traffic first.
 - **Empty `sentinelServicePrincipalObjectId`** skips the Automation Rule (`automationRuleDeployed`
   output is `false`), so the playbook never runs by itself.
+- **Key Vault** (`kv-blogbert-<suffix>`, RBAC mode, purge protection off): the core phase gives the
+  deployer `Key Vault Secrets Officer` and `Certificates Officer` and vm-app-01 `Key Vault Secrets
+  User`. `scripts/set-vault-secrets.ps1` stores the token and creates the certificate.
 - **AbuseIPDB:** deploy with `enableAbuseIpdbEnrichment=true`, then add the secret
-  `abuseipdb-api-key` to the Key Vault (your account needs `Key Vault Secrets Officer`).
-- **Teardown:** delete `fl-blogbert-vnet` in `NetworkWatcherRG` first, then `rg-blogbert-sec`.
-  A soft-deleted Key Vault must be purged before the same name can be reused.
+  `abuseipdb-api-key` to the project Key Vault.
+- **Teardown:** delete `fl-blogbert-vnet` in `NetworkWatcherRG` first, then `rg-blogbert-sec`, then
+  purge the soft-deleted Key Vault (same name on rebuild). `scripts/teardown.ps1` does all three.
 - **Paid DDoS** (`enablePaidDdosPlan=true`) costs about $2,944 a month. Use `what-if` only.

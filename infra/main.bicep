@@ -1,5 +1,5 @@
 // Phase 1 (and optionally 2): the Task 11 network, firewall, VMs and flow logs in rg-blogbert-sec.
-import { tags } from 'modules/shared.bicep'
+import { tags, keyVaultName } from 'modules/shared.bicep'
 
 param location string = 'eastasia'
 
@@ -19,6 +19,8 @@ param sentinelServicePrincipalObjectId string = ''
 param soarArmed bool = false
 param enableAbuseIpdbEnrichment bool = false
 
+var vaultName = keyVaultName(resourceGroup().id)
+
 module network 'modules/vnetAndFwSubnets.bicep' = {
   name: 'network'
   params: {
@@ -34,6 +36,7 @@ module firewall 'modules/firewallAndLogs.bicep' = {
     firewallSubnetId: network.outputs.firewallSubnetId
     firewallMgmtSubnetId: network.outputs.firewallMgmtSubnetId
     operatorIpCidr: operatorIpCidr
+    keyVaultName: vaultName
   }
 }
 
@@ -59,6 +62,16 @@ module compute 'modules/compute.bicep' = {
     asgVaultId: network.outputs.asgVaultId
     lawName: last(split(firewall.outputs.lawId, '/'))
     adminSshPublicKey: adminSshPublicKey
+  }
+}
+
+module keyVault 'modules/keyVault.bicep' = {
+  name: 'key-vault'
+  params: {
+    location: location
+    name: vaultName
+    lawId: firewall.outputs.lawId
+    appPrincipalId: compute.outputs.appPrincipalId
   }
 }
 
@@ -104,3 +117,4 @@ output fwId string = firewall.outputs.fwId
 output lawId string = firewall.outputs.lawId
 output lawCustomerId string = firewall.outputs.lawCustomerId
 output flowLogStorageName string = flowLogStorage.name
+output keyVaultName string = vaultName

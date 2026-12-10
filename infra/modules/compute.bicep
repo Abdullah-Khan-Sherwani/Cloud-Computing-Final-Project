@@ -128,3 +128,5 @@ resource appRgReader 'Microsoft.Authorization/roleAssignments@2022-04-01' = {
     principalType: 'ServicePrincipal'
   }
 }
+
+output appPrincipalId string = vms[0].identity.principalId
