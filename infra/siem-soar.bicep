@@ -164,6 +164,25 @@ resource firewallDenyAlert 'Microsoft.Insights/scheduledQueryRules@2023-12-01' =
   }
 }
 
+// Azure Advisor: an Azure incident in this region should reach the operator, not only the portal.
+resource serviceHealthAlert 'Microsoft.Insights/activityLogAlerts@2020-10-01' = {
+  name: 'alert-blogbert-service-health'
+  location: 'Global'
+  tags: tags
+  properties: {
+    enabled: true
+    scopes: [subscription().id]
+    condition: {
+      allOf: [
+        { field: 'category', equals: 'ServiceHealth' }
+      ]
+    }
+    actions: {
+      actionGroups: [{ actionGroupId: securityActionGroup.outputs.id }]
+    }
+  }
+}
+
 // ---- Optional AbuseIPDB secret store ----
 // The operator adds the secret `abuseipdb-api-key` by hand; it never passes through a template.
 
@@ -223,6 +242,16 @@ resource playbook 'Microsoft.Logic/workflows@2019-05-01' = {
       abuseIpdbSecretUri: { value: enableAbuseIpdbEnrichment ? '${keyVault!.properties.vaultUri}secrets/abuseipdb-api-key?api-version=7.4' : '' }
       enrichmentCanaryIp: { value: enrichmentCanaryIp }
     }
+  }
+}
+
+// Defender for Cloud: playbook run history in Log Analytics outlives the Logic App (and a rebuild).
+resource playbookDiagnostics 'Microsoft.Insights/diagnosticSettings@2021-05-01-preview' = {
+  name: 'diag-la-blogbert-soar'
+  scope: playbook
+  properties: {
+    workspaceId: law.id
+    logs: [{ category: 'WorkflowRuntime', enabled: true }]
   }
 }
 
