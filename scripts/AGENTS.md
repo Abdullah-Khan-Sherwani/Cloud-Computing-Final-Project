@@ -4,9 +4,8 @@ Scoped rules for `scripts/`, extending the root `AGENTS.md`. Usage for each scri
 [docs/README.md](docs/README.md).
 
 ## Purpose
-Operator scripts for the Task 11 demo: start and stop the billable firewall and VMs, check usage,
-run phased Bicep deployments, store the Key Vault secrets, lift the SOAR quarantine, tear down for the recreate proof, export
-evidence, and prove allowed vs. denied traffic. Nothing here is application code.
+Operator scripts for the Task 11 demo: start/stop and usage checks, phased deploys, Key Vault
+secrets, SOAR recovery, teardown, evidence export and traffic proofs. No application code.
 
 ## Hard rules
 - **Names are contract.** Every resource name, port, rule name and tag comes from
