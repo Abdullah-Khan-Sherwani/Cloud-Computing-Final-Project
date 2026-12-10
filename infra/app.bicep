@@ -24,7 +24,8 @@ resource vmApp 'Microsoft.Compute/virtualMachines@2024-07-01' existing = {
 
 var archive = { name: 'APP_TGZ_B64', value: appArchive }
 
-// A changed archive or setting re-runs the script; it is idempotent.
+// Every deploy re-runs the script, even with an unchanged archive (ARM re-PUTs the run command);
+// install.sh is idempotent, so that is safe.
 func runCommand(parameters array) object => {
   source: { script: loadTextContent('../app/deploy/install.sh') }
   parameters: parameters
