@@ -22,6 +22,16 @@ $az = Get-BlogbertAzCli
 if ($LASTEXITCODE -ne 0) { throw "Could not select subscription '$BlogbertSubscription'." }
 $vault = Get-BlogbertKeyVaultName
 
+# The vault admits only the firewall egress and the operator IP given to the core deploy; a changed
+# operator IP is added here (the next core deploy resets the list).
+$myIp = Get-BlogbertPublicIp
+$allowed = @(& $az keyvault show --name $vault --query 'properties.networkAcls.ipRules[].value' -o tsv)
+if ($allowed -notcontains $myIp -and $allowed -notcontains "$myIp/32") {
+    & $az keyvault network-rule add --name $vault --ip-address $myIp -o none
+    if ($LASTEXITCODE -ne 0) { throw "Could not add this machine's IP to the $vault firewall." }
+    Write-Host "Added this machine's IP to the $vault firewall."
+}
+
 Invoke-BlogbertRetry -Attempts 12 -DelaySeconds 20 -What "write $BlogbertTokenSecret to $vault" -Test {
     & $az keyvault secret set --vault-name $vault --name $BlogbertTokenSecret --file $TokenPath --encoding utf-8 -o none
     $LASTEXITCODE -eq 0

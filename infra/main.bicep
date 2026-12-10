@@ -81,6 +81,8 @@ module keyVault 'modules/keyVault.bicep' = {
     name: vaultName
     lawId: firewall.outputs.lawId
     appPrincipalId: compute.outputs.appPrincipalId
+    // vm-app-01 reaches the vault through the firewall, so its source is the firewall's SNAT address.
+    allowedIps: [firewall.outputs.fwPublicIp, replace(operatorIpCidr, '/32', '')]
   }
 }
 

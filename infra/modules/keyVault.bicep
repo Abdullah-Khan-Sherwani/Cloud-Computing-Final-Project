@@ -9,6 +9,9 @@ param lawId string
 @description('vm-app-01 managed identity: reads secrets at boot.')
 param appPrincipalId string
 
+@description('Public IPs allowed to the data plane: the firewall egress (vm-app-01 at boot) and the operator.')
+param allowedIps string[]
+
 resource vault 'Microsoft.KeyVault/vaults@2023-07-01' = {
   name: name
   location: location
@@ -18,6 +21,11 @@ resource vault 'Microsoft.KeyVault/vaults@2023-07-01' = {
     tenantId: tenant().tenantId
     enableRbacAuthorization: true
     softDeleteRetentionInDays: 7
+    networkAcls: {
+      defaultAction: 'Deny'
+      bypass: 'AzureServices'
+      ipRules: [for ip in allowedIps: { value: ip }]
+    }
   }
 }
 
