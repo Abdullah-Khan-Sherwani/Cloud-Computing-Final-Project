@@ -167,8 +167,8 @@ if ($Phase -eq 'siem' -and -not $WhatIf) {
         --query 'value[].properties.contentId' -o tsv)
     foreach ($contentId in $BlogbertSentinelSolutions) {
         if ($installed -contains $contentId) { Write-Host "[siem] Solution $contentId already installed."; continue }
-        $packageId = (& $az rest --method get --url "$sentinelApi/contentProductPackages?api-version=2024-09-01" `
-            --query "value[?properties.contentId=='$contentId'].name | [0]" -o tsv).Trim()
+        $packageId = "$(& $az rest --method get --url "$sentinelApi/contentProductPackages?api-version=2024-09-01" `
+            --query "value[?properties.contentId=='$contentId'].name | [0]" -o tsv)".Trim()
         if (-not $packageId) { throw "[siem] Solution $contentId not found in the Content Hub catalog." }
         # The packaged template is large and may hold non-ASCII text: read az output as UTF-8.
         $prevEncoding = [Console]::OutputEncoding
