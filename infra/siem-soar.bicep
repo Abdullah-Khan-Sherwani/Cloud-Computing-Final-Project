@@ -12,6 +12,10 @@ param soarArmed bool = false
 
 param enableAbuseIpdbEnrichment bool = false
 
+@description('Security alert recipients; deploy.ps1 passes BLOGBERT_ALERT_EMAILS.')
+@minLength(1)
+param alertEmails string[]
+
 @description('Illustrative public IOC looked up when enrichment is on.')
 param enrichmentCanaryIp string = '118.25.6.39'
 
@@ -129,6 +133,7 @@ module securityActionGroup 'modules/budgetActionGroup.bicep' = {
   params: {
     name: 'ag-blogbert-sec-email'
     shortName: 'bbsecurity'
+    emails: alertEmails
   }
 }
 

@@ -10,6 +10,10 @@ param budgetStartDate string = '2026-12-01'
 
 param budgetEndDate string = '2027-06-30'
 
+@description('Budget alert recipients; deploy.ps1 passes BLOGBERT_ALERT_EMAILS.')
+@minLength(1)
+param alertEmails string[]
+
 resource govRg 'Microsoft.Resources/resourceGroups@2024-03-01' = {
   name: govResourceGroupName
   location: location
@@ -22,6 +26,7 @@ module actionGroup 'modules/budgetActionGroup.bicep' = {
   params: {
     name: budgetActionGroupName
     shortName: 'bbbudget'
+    emails: alertEmails
   }
 }
 

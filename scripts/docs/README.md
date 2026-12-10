@@ -64,6 +64,9 @@ Phased Bicep deployment. `-WhatIf` runs `what-if` and creates nothing.
 .\scripts\deploy.ps1 -Phase autostop               # nightly 02:00 PKT stop Logic App
 ```
 - `core` reads `~/.ssh/blogbert_ed25519.pub` (falling back to `.army/blogbert-build/keys/id_ed25519.pub`) unless you pass `-SshPublicKeyPath` and auto-detects `-OperatorIpCidr` unless overridden. Only an `ssh-ed25519` public key is accepted; a private key is refused.
+- `governance` and `siem` need the alert recipients: `BLOGBERT_ALERT_EMAILS` (comma-separated) from the
+  environment or the git-ignored `.env` at the repo root. They go through a temporary parameters file and
+  the deployment output is suppressed, so the addresses are never printed.
 - `siem` deploys `infra/siem-soar.bicep` disarmed by default; pass `-SoarArmed` to arm `la-blogbert-soar`.
   It also installs the Azure Firewall and Azure Activity Content Hub solutions (skipped once installed).
 - `app` packs `HEAD:app` (`git archive`, so commit first) and runs `app/deploy/install.sh` on both VMs

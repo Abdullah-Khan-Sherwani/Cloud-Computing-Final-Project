@@ -72,6 +72,8 @@ if ($Phase -eq 'core') {
 }
 
 $verb = if ($WhatIf) { 'what-if' } else { 'create' }
+# Values that must stay off the command line and out of the output go in a temporary parameters file.
+$fileParams = @{}
 $deployName = "blogbert-$Phase-$(Get-Date -Format 'yyyyMMddHHmmss')"
 $azArgs = @('deployment', $spec.Scope, $verb, '--name', $deployName, '--template-file', $templatePath)
 
@@ -120,18 +122,38 @@ elseif ($Phase -eq 'app') {
     $archive = Join-Path ([IO.Path]::GetTempPath()) 'blogbert-app.tgz'
     & git -C $repoRoot -c core.autocrlf=false archive --format=tar.gz -o $archive HEAD:app __init__.py web vault
     if ($LASTEXITCODE -ne 0) { throw '[app] git archive failed.' }
-    $paramFile = Join-Path ([IO.Path]::GetTempPath()) 'blogbert-app.parameters.json'
-    $params = @{ appArchive = @{ value = [Convert]::ToBase64String([IO.File]::ReadAllBytes($archive)) } }
-    [IO.File]::WriteAllText($paramFile, (@{ parameters = $params } | ConvertTo-Json -Depth 4), (New-Object Text.UTF8Encoding $false))
+    $fileParams.appArchive = @{ value = [Convert]::ToBase64String([IO.File]::ReadAllBytes($archive)) }
     Remove-Item -LiteralPath $archive
-    $azArgs += @('--parameters', "@$paramFile", '-o', 'none')
     Write-Host "[app] Packed app/ from commit $((& git -C $repoRoot rev-parse --short HEAD).Trim())."
+}
+
+if ($Phase -in 'governance', 'siem') {
+    # Alert recipients are personal data: an environment variable or the git-ignored .env, never the repo.
+    $emails = $env:BLOGBERT_ALERT_EMAILS
+    $envFile = Join-Path $repoRoot '.env'
+    if (-not $emails -and (Test-Path -LiteralPath $envFile)) {
+        $line = Select-String -LiteralPath $envFile -Pattern '^BLOGBERT_ALERT_EMAILS=(.+)$' | Select-Object -First 1
+        if ($line) { $emails = $line.Matches[0].Groups[1].Value }
+    }
+    $emailList = @("$emails" -split ',' | ForEach-Object { $_.Trim() } | Where-Object { $_ })
+    if (-not $emailList) {
+        throw "[$Phase] Set BLOGBERT_ALERT_EMAILS (comma-separated alert recipients) in the environment or in the git-ignored .env at the repository root."
+    }
+    $fileParams.alertEmails = @{ value = $emailList }
+    Write-Host "[$Phase] Alert recipients loaded: $($emailList.Count) (not printed)."
+}
+
+$paramFile = $null
+if ($fileParams.Count) {
+    $paramFile = Join-Path ([IO.Path]::GetTempPath()) "blogbert-$Phase.parameters.json"
+    [IO.File]::WriteAllText($paramFile, (@{ parameters = $fileParams } | ConvertTo-Json -Depth 4), (New-Object Text.UTF8Encoding $false))
+    $azArgs += @('--parameters', "@$paramFile", '-o', 'none')
 }
 
 Write-Host "[$Phase] az deployment $($spec.Scope) $verb --template-file $($spec.Template)"
 & $az @azArgs
 $deployExit = $LASTEXITCODE
-if ($Phase -eq 'app') { Remove-Item -LiteralPath $paramFile }
+if ($paramFile) { Remove-Item -LiteralPath $paramFile }
 if ($deployExit -ne 0) { throw "[$Phase] $verb failed with exit code $deployExit." }
 Write-Host "[$Phase] $verb finished at $(Get-UtcStamp)."
 

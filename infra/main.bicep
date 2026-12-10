@@ -18,6 +18,8 @@ param deploySiemSoar bool = false
 param sentinelServicePrincipalObjectId string = ''
 param soarArmed bool = false
 param enableAbuseIpdbEnrichment bool = false
+@description('Needed only with deploySiemSoar.')
+param alertEmails string[] = []
 
 var vaultName = keyVaultName(resourceGroup().id)
 
@@ -107,6 +109,7 @@ module siemSoar 'siem-soar.bicep' = if (deploySiemSoar) {
     sentinelServicePrincipalObjectId: sentinelServicePrincipalObjectId
     soarArmed: soarArmed
     enableAbuseIpdbEnrichment: enableAbuseIpdbEnrichment
+    alertEmails: alertEmails
   }
   dependsOn: [firewall, routes]
 }

@@ -20,8 +20,11 @@ auto-stop.bicep (rg-blogbert-sec)       nightly 02:00 PKT stop Logic App, custom
 Run from the repository root.
 
 ```powershell
+# Alert recipients (governance and siem) are never committed: set BLOGBERT_ALERT_EMAILS, or put
+# BLOGBERT_ALERT_EMAILS=a@example.com,b@example.com in the git-ignored .env (scripts/deploy.ps1 reads it).
+
 # Phase 0
-az deployment sub create -l eastasia -f infra/governance-shared.bicep
+az deployment sub create -l eastasia -f infra/governance-shared.bicep -p alertEmails='["a@example.com"]'
 
 # Phase 1
 $env:BLOGBERT_OPERATOR_IP_CIDR = '<your public IP>/32'
@@ -31,7 +34,7 @@ az deployment group create -g rg-blogbert-sec -p infra/main.bicepparam
 
 # Phase 2, after firewall traffic shows up in AZFWNetworkRule and AZFWApplicationRule
 $sp = az ad sp show --id 98785600-1bb7-4fb9-b9fa-19afe2c8a360 --query id -o tsv
-az deployment group create -g rg-blogbert-sec -f infra/siem-soar.bicep -p sentinelServicePrincipalObjectId=$sp
+az deployment group create -g rg-blogbert-sec -f infra/siem-soar.bicep -p sentinelServicePrincipalObjectId=$sp alertEmails='["a@example.com"]'
 
 # Phase 3
 az deployment group create -g rg-blogbert-sec -f infra/rg-governance.bicep
