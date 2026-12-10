@@ -5,7 +5,7 @@ Scoped rules for `scripts/`, extending the root `AGENTS.md`. Usage for each scri
 
 ## Purpose
 Operator scripts for the Task 11 demo: start and stop the billable firewall and VMs, check usage,
-run phased Bicep deployments, lift the SOAR quarantine, tear down for the recreate proof, export
+run phased Bicep deployments, store the Key Vault secrets, lift the SOAR quarantine, tear down for the recreate proof, export
 evidence, and prove allowed vs. denied traffic. Nothing here is application code.
 
 ## Hard rules

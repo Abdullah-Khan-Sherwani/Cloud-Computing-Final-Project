@@ -26,7 +26,7 @@ Run every PowerShell script from the repo root, for example `.\scripts\start-dem
 Allocates `afw-blogbert` (Basic, 3-argument `Allocate`), reads back its private IP, and reconciles all 4 UDRs
 (`udr-app-default`, `udr-app-to-data`, `udr-data-default`, `udr-data-to-app`) to it. It then sets your public IP
 as a `/32` in `ipg-admin-ips` and `ipg-demo-clients`. It starts `vm-data-01` and then `vm-app-01`, checks the effective
-routes on both NICs, and smoke-tests `/health` through `pip-afw-ingress`.
+routes on both NICs, and smoke-tests `https://<ingress>/health` (`-k`, self-signed) through `pip-afw-ingress`.
 ```powershell
 .\scripts\start-demo.ps1 -ExtraClientIps 203.0.113.10,198.51.100.20
 ```
@@ -40,7 +40,8 @@ management configuration, then stops and deallocates both VMs and prints a UTC r
 ```powershell
 .\scripts\stop-demo.ps1
 ```
-The receipt shows `$0.00/hr` for the firewall and VM compute. **Public IPs, OS disks, Log Analytics,
+The receipt shows `$0.00/hr` for the firewall and VM compute. A safety net, `la-blogbert-autostop`
+(`deploy.ps1 -Phase autostop`), does the same deallocation every night at 02:00 Asia/Karachi. **Public IPs, OS disks, Log Analytics,
 storage and Logic App runs keep billing while stopped.**
 
 ### `check-usage.ps1`
@@ -58,10 +59,23 @@ Phased Bicep deployment. `-WhatIf` runs `what-if` and creates nothing.
 .\scripts\deploy.ps1 -Phase governance -WhatIf     # subscription scope: rg-blogbert-gov, $50 budget
 .\scripts\deploy.ps1 -Phase core -WhatIf           # infra/main.bicep, needs the SSH public key
 .\scripts\deploy.ps1 -Phase siem                   # after the first AZFW* rows exist
-.\scripts\deploy.ps1 -Phase rg-gov                 # RG $30 budget + "project" tag policy
+.\scripts\deploy.ps1 -Phase rg-gov                 # RG $30 budget, "project" tag policy, guardrails
+.\scripts\deploy.ps1 -Phase app                    # VMs running; installs the committed app/ by run command
+.\scripts\deploy.ps1 -Phase autostop               # nightly 02:00 PKT stop Logic App
 ```
 - `core` reads `~/.ssh/blogbert_ed25519.pub` (falling back to `.army/blogbert-build/keys/id_ed25519.pub`) unless you pass `-SshPublicKeyPath` and auto-detects `-OperatorIpCidr` unless overridden. Only an `ssh-ed25519` public key is accepted; a private key is refused.
 - `siem` deploys `infra/siem-soar.bicep` disarmed by default; pass `-SoarArmed` to arm `la-blogbert-soar`.
+  It also installs the Azure Firewall and Azure Activity Content Hub solutions (skipped once installed).
+- `app` packs `HEAD:app` (`git archive`, so commit first) and runs `app/deploy/install.sh` on both VMs
+  through managed run commands. Run `set-vault-secrets.ps1` before it.
+
+### `set-vault-secrets.ps1`
+Writes the operator token from `~/.ssh/blogbert-operator-token.txt` (or `-TokenPath`) to Key Vault with
+`--file`, so the value is never on a command line or printed, and creates the self-signed PEM certificate
+`blogbert-tls` if it is missing. Run after `core`, before `app`. vm-app-01 reads both at boot.
+```powershell
+.\scripts\set-vault-secrets.ps1
+```
 
 ### `lift-quarantine.ps1`
 Out-of-band recovery for the SOAR circuit breaker. In order:
@@ -82,6 +96,7 @@ Ordered teardown for the Task 17 recreate proof. Without `-ConfirmDestroy` it pr
 ```
 1. Deletes only the flow-log child `fl-blogbert-vnet` under `NetworkWatcherRG/NetworkWatcher_eastasia`.
 2. Deletes `rg-blogbert-sec` (`az group delete --yes`).
+3. Purges the soft-deleted `kv-blogbert-*` vault, whose name the rebuild reuses.
 It never touches the watcher itself, `rg-blogbert-gov` or `IBA1`. Run `deploy.ps1 -Phase core` to rebuild.
 
 ### `export_evidence.py`
@@ -98,7 +113,7 @@ If a table does not exist yet (for example `SecurityIncident` before the NRT rul
 Allowed-vs-denied proof. It prints a UTC-stamped table with vantage, target, expected, observed, PASS/FAIL, and the layer
 that enforces the result. It exits 1 if any check fails.
 ```bash
-# Laptop: public ingress, Partner API, and the 429 burst
+# Laptop: :80 redirect, :443 (-k), Partner API, and the 429 burst
 ./scripts/verify-traffic.sh --mode external --ingress-ip <pip-afw-ingress>
 ./scripts/verify-traffic.sh --mode external --ingress-ip <pip-afw-ingress> --partner-expect BLOCKED   # before the IP-group change
 
