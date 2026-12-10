@@ -113,7 +113,7 @@ Plan: `docs/backlog-issue-1-plan.md`. Key Vault shown as `kv-blogbert-<suffix>`;
 - **Final state:** `stop-demo.ps1` (`12:51:11Z`, `8.9 min`) -> `check-usage.ps1` (`13:00:21Z`): `afw-blogbert` deallocated, both VMs `PowerState/deallocated`. Measured: start `15.1 min` (session 1, incl. https retries), stop `8.9 min`, auto-stop run `15 s` + about `13 min` to full deallocation.
 
 ### 4.5 Audit fixes, live re-check on the rebuilt stack (`2026-12-10` UTC, `15:41`-`16:19Z`)
-- **Auto-stop never fires on deploy:** with a past `startTime` (`8ae468b`) the `autostop` phase was redeployed twice while deallocated (`15:23Z`, `15:35Z`) and disabled/enabled once (`15:42Z`): no new run; next run `21:00Z` (02:00 PKT).
+- **Auto-stop never fires on deploy:** with a past `startTime` (commit "Keep the auto-stop trigger from firing on deploy") the `autostop` phase was redeployed twice while deallocated (`15:23Z`, `15:35Z`) and disabled/enabled once (`15:42Z`): no new run; next run `21:00Z` (02:00 PKT).
 - **Auto-stop re-proof (C4):** triggered `la-blogbert-autostop` manually at `16:12:14Z` on the running stack. Run Succeeded in `12 s` (`Get_firewall`, `Deallocate_firewall`, `Deallocate_vm_app_01`, `Deallocate_vm_data_01` all `OK`). Both VMs were deallocated by `16:13:12Z`. At `16:18:16Z` `afw-blogbert` showed provisioning `Succeeded`, `0` IP configurations and no management configuration (about `6 min` in all). `stop-demo.ps1` (`16:19:25Z`) found nothing left to stop.
 - **E1 precision:** `deny-raw-db-bypass` `ipg-app-subnet -> ipg-vm-data-01`; `allow-web-to-vault`, `allow-nsg-inbound-probe` `ipg-vm-app-01 -> ipg-vm-data-01`. Both host groups hold the VM `/32` plus the sentinel. `verify-traffic.sh` external `4/4 PASS` (`16:10:10Z`; burst `200=37`, `429=3`), app `8/8 PASS`, vault `3/3 PASS`.
 - **Key Vault network ACL:** default `Deny`, bypass `AzureServices`, two IP rules (firewall egress address, operator IP).
@@ -124,7 +124,7 @@ Plan: `docs/backlog-issue-1-plan.md`. Key Vault shown as `kv-blogbert-<suffix>`;
 - **Fail-closed boot (fetch-secrets, unit):**
   - Stub tests: an unreadable or empty secret exits `1` and writes no file.
   - Live test: the firewall egress IP was removed from the vault and `vm-app-01` restarted. `blogbert-secrets` stayed `activating`, `blogbert-web` and `nginx` held queued `start waiting` jobs, https was down, and the journal showed `cannot read blogbert-operator-token`. Once the IP was restored (`16:09:40Z`), https returned `200` at `16:09:46Z` and the vault token gave `201`.
-  - A dummy unit pair on systemd 255 showed that `Restart=on-failure` drops the dependants' jobs, so the retry loops inside `ExecStart` instead (`eefc68a`).
+  - A dummy unit pair on systemd 255 showed that `Restart=on-failure` drops the dependants' jobs, so the retry loops inside `ExecStart` instead (commit "Retry the Key Vault fetch inside one start so web and nginx wait").
 - **Run-command re-PUT:** deploying the `app` phase twice with the same archive re-ran `install.sh` on both VMs (instance-view start times `16:03:36Z`, `16:03:48Z`, after the first deploy ended at `16:03:20Z`). The archive is about `87 KB`, against a `@maxLength(120000)` set under the 128 KiB per-variable limit.
 - **Role assignments** are named `guid(scope, principalId, role)`. The old assignments were deleted once and redeployed under the new names (playbook, auto-stop, `vm-app-01`).
 - **HSTS:** `Strict-Transport-Security: max-age=31536000` on `:443`. Token `401`/`401`/`201`.
