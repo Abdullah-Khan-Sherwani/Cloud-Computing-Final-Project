@@ -37,6 +37,9 @@ resource stopper 'Microsoft.Logic/workflows@2019-05-01' = {
           recurrence: {
             frequency: 'Day'
             interval: 1
+            // Without a startTime a Recurrence trigger fires the moment it is saved. A past start
+            // makes the first run the next 02:00 PKT, so a deploy or redeploy never stops anything.
+            startTime: '2026-12-01T02:00:00'
             timeZone: 'Pakistan Standard Time'
             schedule: { hours: ['2'], minutes: [0] }
           }
