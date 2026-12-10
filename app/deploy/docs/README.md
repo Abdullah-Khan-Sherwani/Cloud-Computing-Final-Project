@@ -19,7 +19,8 @@ What `install.sh` does:
    `blogbert-web`, makes nginx require `blogbert-secrets`, enables the site and restarts all three.
 
 At boot `blogbert-secrets` fetches the token and the TLS PEM from Key Vault into `/run/blogbert`
-(tmpfs). It retries every 10 s for up to 15 minutes; until it succeeds, the web app and nginx wait.
+(tmpfs). It retries inside one start for up to 14 minutes (`TimeoutStartSec`); until it succeeds, the web
+app and nginx wait (their start jobs stay queued).
 
 Run `scripts/set-vault-secrets.ps1` before the first app deploy; without the secrets the web role's
 install fails once those retries run out.
