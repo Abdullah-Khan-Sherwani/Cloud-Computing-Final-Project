@@ -19,6 +19,14 @@ Firewall stays deallocated until 30 minutes before the evaluation, to avoid payi
 | 4 | Baseline traffic | `verify-traffic.sh` commands below (laptop, then both VMs) | All rows PASS |
 | 5 | Pre-save replay | `python scripts/export_evidence.py --hours 24` | Snapshot written (backup for Sentinel delay) |
 
+**Nightly stop.** `la-blogbert-autostop` deallocates the firewall and both VMs every night at 02:00 PKT
+(21:00 UTC). For a session that runs past 02:00, disable it first and enable it afterwards (a deploy of
+the `autostop` phase also re-enables it; neither fires a run):
+
+```powershell
+az resource invoke-action -g rg-blogbert-sec --resource-type Microsoft.Logic/workflows -n la-blogbert-autostop --action disable   # or enable
+```
+
 Pre-flight baseline (Git Bash on the laptop, then on the VMs):
 
 ```bash
