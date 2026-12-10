@@ -4,7 +4,10 @@ import { tags, keyVaultName, workspaceName, vmNames } from 'modules/shared.bicep
 
 param location string = resourceGroup().location
 
+// install.sh gets the archive as one environment variable, and Linux caps a single one at 128 KiB
+// (MAX_ARG_STRLEN). It is about 87 KB today; past the limit below, ship it another way (e.g. a blob).
 @description('The app/ folder (__init__.py, web, vault) as a base64 tar.gz.')
+@maxLength(120000)
 param appArchive string
 
 resource law 'Microsoft.OperationalInsights/workspaces@2023-09-01' existing = {
