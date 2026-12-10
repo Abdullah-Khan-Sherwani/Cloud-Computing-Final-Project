@@ -22,5 +22,10 @@ At boot `blogbert-secrets` fetches the token and the TLS PEM from Key Vault into
 (tmpfs). It retries inside one start for up to 14 minutes (`TimeoutStartSec`); until it succeeds, the web
 app and nginx wait (their start jobs stay queued).
 
+If the retries give up (for example, the VM was started by hand while the firewall was deallocated,
+so it had no route to the vault), all three units stay down until restarted. Once the firewall is
+up, run `sudo systemctl restart blogbert-secrets blogbert-web nginx` on vm-app-01 (or restart the
+VM); `scripts/start-demo.ps1` avoids this by allocating the firewall before starting the VMs.
+
 Run `scripts/set-vault-secrets.ps1` before the first app deploy; without the secrets the web role's
 install fails once those retries run out.

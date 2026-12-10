@@ -19,6 +19,10 @@ Firewall stays deallocated until 30 minutes before the evaluation, to avoid payi
 | 4 | Baseline traffic | `verify-traffic.sh` commands below (laptop, then both VMs) | All rows PASS |
 | 5 | Pre-save replay | `python scripts/export_evidence.py --hours 24` | Snapshot written (backup for Sentinel delay) |
 
+**https down after a manual VM start?** vm-app-01 gives up fetching its Key Vault secrets after 14
+minutes without a route (firewall deallocated). With the firewall up, restart the VM or run
+`sudo systemctl restart blogbert-secrets blogbert-web nginx` on it (see `app/deploy/docs/README.md`).
+
 **Nightly stop.** `la-blogbert-autostop` deallocates the firewall and both VMs every night at 02:00 PKT
 (21:00 UTC). For a session that runs past 02:00, disable it first and enable it afterwards (a deploy of
 the `autostop` phase also re-enables it; neither fires a run):
