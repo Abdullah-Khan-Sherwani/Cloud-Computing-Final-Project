@@ -91,7 +91,7 @@ Instead of a synthetic toy form, this project protects a **lean, Azure-only port
 
 ### 3.5 Core Task 11 Evaluator Evidence Sheet (4 Rows)
 1. **VNet + Subnets + Inbound/Outbound NSGs:** 4 subnets, 2 ASGs, zero VM Public IPs; **Outbound NSG Deny** (`vm-app-01 -> :23/:445` & `10.11.2.4:22/:3389` via `IP Flow Verify` naming `Deny-Unsafe-Lateral-And-Cleartext`) + **Inbound NSG Deny** (`vm-app-01 -> 10.11.2.4:8081` passing Firewall `allow-nsg-inbound-probe`, dropped at `nsg-data` `Deny-NSG-Inbound-Test-8081` while SSH on `vm-data-01` confirms local `127.0.0.1:8081/probe = 200 OK`).
-2. **DDoS Setup / Cost Rationale:** Portal PIP baseline + dated `docs/ddos-protection-design.md` + `what-if` toggle + labeled `hey -n 40 -c 10 http://<pip-afw-ingress>/health` (`200`/`429`).
+2. **DDoS Setup / Cost Rationale:** Portal PIP baseline + dated `docs/ddos-protection-design.md` + `what-if` toggle + labeled `hey -n 40 -c 10 https://<pip-afw-ingress>/health` (`200`/`429`; https because `:80` only returns `301`, and hey skips certificate checks for the self-signed cert).
 3. **Firewall & UDR Routing:** `afw-blogbert` (`Basic`) + `Get-AzEffectiveRouteTable` + Network Watcher **`Next Hop`** (`VirtualAppliance -> <fwPrivateIp>`) on **both** `vm-app-01` and `vm-data-01`.
 4. **Allowed vs. Blocked Proof:** Timestamped paired controls (`:80`, Partner `:8443` before/after IPG change, `:5000` BlogBERT save, `api.github.com`) vs. denies (`:5432` `deny-raw-db-bypass`, Vault egress `deny-data-all-routed-egress`, `pastebin.com` `deny-exfil-fqdns`) with exact `AZFW*` KQL rows!
 

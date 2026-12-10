@@ -52,7 +52,9 @@ az deployment group create -g rg-blogbert-sec -f infra/rg-governance.bicep
 az deployment group create -g rg-blogbert-sec -f infra/auto-stop.bicep
 ```
 
-`main.bicep -p deploySiemSoar=true` does Phase 2 as part of the main deployment.
+`main.bicep -p deploySiemSoar=true` does Phase 2 as part of the main deployment. Phase 2 always needs
+`alertEmails` (at least one address): `scripts/deploy.ps1 -Phase siem` passes it from
+`BLOGBERT_ALERT_EMAILS` in the environment or the git-ignored `.env`; by hand, pass it as above.
 
 ## Operating notes
 
