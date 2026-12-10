@@ -68,8 +68,14 @@ az deployment group create -g rg-blogbert-sec -f infra/auto-stop.bicep
 - **Key Vault** (`kv-blogbert-<suffix>`, RBAC mode, purge protection off): the core phase gives the
   deployer `Key Vault Secrets Officer` and `Certificates Officer` and vm-app-01 `Key Vault Secrets
   User`. `scripts/set-vault-secrets.ps1` stores the token and creates the certificate.
-- **AbuseIPDB:** deploy with `enableAbuseIpdbEnrichment=true`, then add the secret
-  `abuseipdb-api-key` to the project Key Vault.
+- **AbuseIPDB (off by default; unsupported with the hardened vault):** add the secret
+  `abuseipdb-api-key` to the project Key Vault first, then deploy with `enableAbuseIpdbEnrichment=true`.
+  The read role in `modules/playbookAccess.bicep` is scoped to that existing secret, so the deploy
+  fails without it. Even then, the vault's `defaultAction: Deny` would likely refuse the playbook's
+  `Get_AbuseIPDB_key` call with 403: Logic Apps outbound IPs are not in `ipRules`, and Logic Apps is
+  not a trusted service for the `AzureServices` bypass. Making it work needs the region's Logic Apps
+  outbound IP ranges in `ipRules` (shared, wide), or a Standard Logic App with VNet integration and a
+  private endpoint on the vault.
 - **Teardown:** delete `fl-blogbert-vnet` in `NetworkWatcherRG` first, then `rg-blogbert-sec`, then
   purge the soft-deleted Key Vault (same name on rebuild). `scripts/teardown.ps1` does all three.
 - **Auto-stop:** `la-blogbert-autostop` deallocates `afw-blogbert` and both VMs every night at
