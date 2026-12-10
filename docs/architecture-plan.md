@@ -77,7 +77,7 @@ Instead of a synthetic toy form, this project protects a **lean, Azure-only port
   - `dnat-partner-api`: **`ipg-trusted-partners`** *(before/after IP Group test)* `-> <pip-afw-ingress>:8443` → `10.11.1.4:8443` (HTTP Partner API)
   - `dnat-app-ssh`: **`ipg-admin-ips`** *(auto-synced `/32` only during active sessions)* `-> <pip-afw-ingress>:2222` → `10.11.1.4:22`
   - `dnat-data-ssh`: **`ipg-admin-ips`** *(auto-synced `/32` only during active sessions)* `-> <pip-afw-ingress>:2223` → `10.11.2.4:22`
-- **Rule sources/destinations** below are written as CIDRs; the deployed rules reference the IP Groups `ipg-app-subnet`, `ipg-data-subnet` and `ipg-vnet` holding those ranges (plus the sentinel).
+- **Rule sources/destinations** below are written as addresses; each deployed rule references the IP Group holding exactly that address (plus the sentinel): `10.11.1.0/24` = `ipg-app-subnet`, `10.11.2.0/24` = `ipg-data-subnet`, `10.11.0.0/16` = `ipg-vnet`, `10.11.1.4` = `ipg-vm-app-01`, `10.11.2.4` = `ipg-vm-data-01`.
 - **Network Rules (`rcg-network`, Pri `200`):**
   - `rc-net-deny` (`210`): `deny-raw-db-bypass` (`10.11.1.0/24 -> 10.11.2.4:5432`), `deny-data-all-routed-egress` (`10.11.2.0/24 -> *`), `deny-insecure-protos` (`10.11.0.0/16 -> :21,:23,:445,:3389`).
   - `rc-net-allow` (`220`): `allow-web-to-vault` (`10.11.1.4 -> 10.11.2.4:5000`), **`allow-nsg-inbound-probe`** (`10.11.1.4 -> 10.11.2.4:8081` — proves `nsg-data` Inbound `400` drops `:8081` independently of Firewall!).

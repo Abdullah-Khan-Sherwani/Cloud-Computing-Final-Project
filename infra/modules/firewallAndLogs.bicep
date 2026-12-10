@@ -12,6 +12,8 @@ param operatorIpCidr string
 param keyVaultName string
 
 var sentinelCidr = '198.51.100.254/32'
+var appVmIp = '10.11.1.4'
+var dataVmIp = '10.11.2.4'
 
 var ipGroupDefs = [
   { name: 'ipg-demo-clients', addresses: union([sentinelCidr], [operatorIpCidr]) }
@@ -22,6 +24,9 @@ var ipGroupDefs = [
   { name: 'ipg-app-subnet', addresses: [sentinelCidr, '10.11.1.0/24'] }
   { name: 'ipg-data-subnet', addresses: [sentinelCidr, '10.11.2.0/24'] }
   { name: 'ipg-vnet', addresses: [sentinelCidr, '10.11.0.0/16'] }
+  // Host-level groups for the rules that name a single VM.
+  { name: 'ipg-vm-app-01', addresses: [sentinelCidr, '${appVmIp}/32'] }
+  { name: 'ipg-vm-data-01', addresses: [sentinelCidr, '${dataVmIp}/32'] }
 ]
 
 // IP Group writes lock the policy that uses them, so they go one at a time and before any rule group.
@@ -127,11 +132,11 @@ resource rcgDnat 'Microsoft.Network/firewallPolicies/ruleCollectionGroups@2024-0
         priority: 100
         action: { type: 'DNAT' }
         rules: [
-          dnatRule('dnat-blogbert-ui', ipg['ipg-demo-clients'], pipIngress.properties.ipAddress, '80', '10.11.1.4', '8080')
-          dnatRule('dnat-blogbert-ui-https', ipg['ipg-demo-clients'], pipIngress.properties.ipAddress, '443', '10.11.1.4', '443')
-          dnatRule('dnat-partner-api', ipg['ipg-trusted-partners'], pipIngress.properties.ipAddress, '8443', '10.11.1.4', '8443')
-          dnatRule('dnat-app-ssh', ipg['ipg-admin-ips'], pipIngress.properties.ipAddress, '2222', '10.11.1.4', '22')
-          dnatRule('dnat-data-ssh', ipg['ipg-admin-ips'], pipIngress.properties.ipAddress, '2223', '10.11.2.4', '22')
+          dnatRule('dnat-blogbert-ui', ipg['ipg-demo-clients'], pipIngress.properties.ipAddress, '80', appVmIp, '8080')
+          dnatRule('dnat-blogbert-ui-https', ipg['ipg-demo-clients'], pipIngress.properties.ipAddress, '443', appVmIp, '443')
+          dnatRule('dnat-partner-api', ipg['ipg-trusted-partners'], pipIngress.properties.ipAddress, '8443', appVmIp, '8443')
+          dnatRule('dnat-app-ssh', ipg['ipg-admin-ips'], pipIngress.properties.ipAddress, '2222', appVmIp, '22')
+          dnatRule('dnat-data-ssh', ipg['ipg-admin-ips'], pipIngress.properties.ipAddress, '2223', dataVmIp, '22')
         ]
       }
     ]
@@ -147,13 +152,13 @@ resource rcgNetwork 'Microsoft.Network/firewallPolicies/ruleCollectionGroups@202
     priority: 200
     ruleCollections: [
       filterCollection('rc-net-deny', 210, 'Deny', [
-        networkRule('deny-raw-db-bypass', 'TCP', ipg['ipg-app-subnet'], toIpGroup(ipg['ipg-data-subnet']), ['5432'])
+        networkRule('deny-raw-db-bypass', 'TCP', ipg['ipg-app-subnet'], toIpGroup(ipg['ipg-vm-data-01']), ['5432'])
         networkRule('deny-data-all-routed-egress', 'Any', ipg['ipg-data-subnet'], toAnyAddress, ['*'])
         networkRule('deny-insecure-protos', 'TCP', ipg['ipg-vnet'], toAnyAddress, ['21', '23', '445', '3389'])
       ])
       filterCollection('rc-net-allow', 220, 'Allow', [
-        networkRule('allow-web-to-vault', 'TCP', ipg['ipg-app-subnet'], toIpGroup(ipg['ipg-data-subnet']), ['5000'])
-        networkRule('allow-nsg-inbound-probe', 'TCP', ipg['ipg-app-subnet'], toIpGroup(ipg['ipg-data-subnet']), ['8081'])
+        networkRule('allow-web-to-vault', 'TCP', ipg['ipg-vm-app-01'], toIpGroup(ipg['ipg-vm-data-01']), ['5000'])
+        networkRule('allow-nsg-inbound-probe', 'TCP', ipg['ipg-vm-app-01'], toIpGroup(ipg['ipg-vm-data-01']), ['8081'])
       ])
     ]
   }
