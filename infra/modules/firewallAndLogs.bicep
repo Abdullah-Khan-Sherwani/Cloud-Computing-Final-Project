@@ -1,5 +1,5 @@
 // Firewall Basic, its policy and IP Groups, Log Analytics and firewall diagnostics.
-import { tags } from 'shared.bicep'
+import { tags, workspaceName } from 'shared.bicep'
 
 param location string
 param firewallSubnetId string
@@ -194,7 +194,7 @@ resource rcgApp 'Microsoft.Network/firewallPolicies/ruleCollectionGroups@2024-05
 }
 
 resource law 'Microsoft.OperationalInsights/workspaces@2023-09-01' = {
-  name: 'law-blogbert-sec'
+  name: workspaceName
   location: location
   tags: tags
   properties: {

@@ -1,6 +1,6 @@
 // Key Vault for the operator token and the TLS certificate (Tasks 11 and 12 hardening).
 // Purge protection stays off so teardown.ps1 can purge it and a rebuild can reuse the name.
-import { tags } from 'shared.bicep'
+import { tags, keyVaultSecretsUserRoleGuid } from 'shared.bicep'
 
 param location string
 param name string
@@ -21,7 +21,7 @@ resource vault 'Microsoft.KeyVault/vaults@2023-07-01' = {
   }
 }
 
-var secretsUserRole = subscriptionResourceId('Microsoft.Authorization/roleDefinitions', '4633458b-17de-408a-b874-0445c86b69e6')
+var secretsUserRole = subscriptionResourceId('Microsoft.Authorization/roleDefinitions', keyVaultSecretsUserRoleGuid)
 var secretsOfficerRole = subscriptionResourceId('Microsoft.Authorization/roleDefinitions', 'b86a8fe4-44ce-4948-aee5-eccb2c155cd7')
 var certificatesOfficerRole = subscriptionResourceId('Microsoft.Authorization/roleDefinitions', 'a4417e6f-fecd-4de8-b567-7b0420556985')
 

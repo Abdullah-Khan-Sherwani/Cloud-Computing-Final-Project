@@ -1,7 +1,7 @@
 // Phase autostop (Task 18): a nightly Logic App deallocates the firewall and both VMs, so a forgotten
 // session costs one evening at most. It does over REST what scripts/stop-demo.ps1 does with Az
 // PowerShell. (Azure for Students cannot create an Automation account in any allowed region.)
-import { tags } from 'modules/shared.bicep'
+import { tags, workspaceName, vmNames } from 'modules/shared.bicep'
 
 param location string = resourceGroup().location
 
@@ -10,10 +10,9 @@ resource firewall 'Microsoft.Network/azureFirewalls@2024-05-01' existing = {
 }
 
 resource law 'Microsoft.OperationalInsights/workspaces@2023-09-01' existing = {
-  name: 'law-blogbert-sec'
+  name: workspaceName
 }
 
-var vmNames = ['vm-app-01', 'vm-data-01']
 var arm = environment().resourceManager
 var msi = {
   type: 'ManagedServiceIdentity'
@@ -63,7 +62,7 @@ resource stopper 'Microsoft.Logic/workflows@2019-05-01' = {
             }
           }
         },
-        toObject(vmNames, vm => 'Deallocate_${replace(vm, '-', '_')}', vm => {
+        toObject([vmNames.app, vmNames.data], vm => 'Deallocate_${replace(vm, '-', '_')}', vm => {
           type: 'Http'
           inputs: {
             method: 'POST'

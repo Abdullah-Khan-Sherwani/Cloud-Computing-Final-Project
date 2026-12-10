@@ -1,5 +1,5 @@
 // The two private VMs and the web VM's read-only identity.
-import { tags } from 'shared.bicep'
+import { tags, vmNames } from 'shared.bicep'
 
 param location string
 param snetAppId string
@@ -18,6 +18,7 @@ param ubuntuImageVersion string = '24.04.202612030'
 
 var vmDefs = [
   {
+    name: vmNames.app
     suffix: 'app-01'
     subnetId: snetAppId
     privateIp: '10.11.1.4'
@@ -26,6 +27,7 @@ var vmDefs = [
     cloudInit: loadTextContent('cloud-init/app.yaml')
   }
   {
+    name: vmNames.data
     suffix: 'data-01'
     subnetId: snetDataId
     privateIp: '10.11.2.4'
@@ -58,7 +60,7 @@ resource nics 'Microsoft.Network/networkInterfaces@2024-05-01' = [
 
 resource vms 'Microsoft.Compute/virtualMachines@2024-07-01' = [
   for (def, i) in vmDefs: {
-    name: 'vm-${def.suffix}'
+    name: def.name
     location: location
     tags: tags
     identity: { type: def.identity }
@@ -72,7 +74,7 @@ resource vms 'Microsoft.Compute/virtualMachines@2024-07-01' = [
           version: ubuntuImageVersion
         }
         osDisk: {
-          name: 'osdisk-vm-${def.suffix}'
+          name: 'osdisk-${def.name}'
           createOption: 'FromImage'
           diskSizeGB: 64
           deleteOption: 'Delete'

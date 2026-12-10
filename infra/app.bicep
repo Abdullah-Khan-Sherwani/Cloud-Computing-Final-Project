@@ -1,6 +1,6 @@
 // Phase app (Task 17): installs the BlogBERT app on both VMs with managed run commands, so a rebuild
 // needs no SSH. scripts/deploy.ps1 -Phase app packs the committed app/ folder into appArchive.
-import { tags, keyVaultName } from 'modules/shared.bicep'
+import { tags, keyVaultName, workspaceName, vmNames } from 'modules/shared.bicep'
 
 param location string = resourceGroup().location
 
@@ -8,15 +8,15 @@ param location string = resourceGroup().location
 param appArchive string
 
 resource law 'Microsoft.OperationalInsights/workspaces@2023-09-01' existing = {
-  name: 'law-blogbert-sec'
+  name: workspaceName
 }
 
 resource vmData 'Microsoft.Compute/virtualMachines@2024-07-01' existing = {
-  name: 'vm-data-01'
+  name: vmNames.data
 }
 
 resource vmApp 'Microsoft.Compute/virtualMachines@2024-07-01' existing = {
-  name: 'vm-app-01'
+  name: vmNames.app
 }
 
 var archive = { name: 'APP_TGZ_B64', value: appArchive }

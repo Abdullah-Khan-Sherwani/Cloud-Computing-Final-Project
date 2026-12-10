@@ -1,6 +1,6 @@
 // Phase 2 (Tasks 12 and 6): Sentinel, detections, email alert and the SOAR playbook.
 // Deploy only after firewall traffic has created the AZFW* tables.
-import { tags, keyVaultName } from 'modules/shared.bicep'
+import { tags, keyVaultName, workspaceName, keyVaultSecretsUserRoleGuid } from 'modules/shared.bicep'
 
 param location string = resourceGroup().location
 
@@ -20,7 +20,7 @@ param alertEmails string[]
 param enrichmentCanaryIp string = '118.25.6.39'
 
 resource law 'Microsoft.OperationalInsights/workspaces@2023-09-01' existing = {
-  name: 'law-blogbert-sec'
+  name: workspaceName
 }
 
 resource nsgData 'Microsoft.Network/networkSecurityGroups@2024-05-01' existing = {
@@ -257,7 +257,7 @@ resource playbookDiagnostics 'Microsoft.Insights/diagnosticSettings@2021-05-01-p
 
 var sentinelResponderRole = subscriptionResourceId('Microsoft.Authorization/roleDefinitions', '3e150937-b8fe-4cfb-8069-0eaf05ecd056')
 var automationContributorRole = subscriptionResourceId('Microsoft.Authorization/roleDefinitions', 'f4c81013-99ee-4d62-a7ee-b3f1f648599a')
-var keyVaultSecretsUserRole = subscriptionResourceId('Microsoft.Authorization/roleDefinitions', '4633458b-17de-408a-b874-0445c86b69e6')
+var keyVaultSecretsUserRole = subscriptionResourceId('Microsoft.Authorization/roleDefinitions', keyVaultSecretsUserRoleGuid)
 
 resource nsgRuleWriterRole 'Microsoft.Authorization/roleDefinitions@2022-04-01' = {
   name: guid(resourceGroup().id, 'blogbert-nsg-rule-writer')
