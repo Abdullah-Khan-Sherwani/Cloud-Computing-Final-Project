@@ -189,8 +189,8 @@ resource serviceHealthAlert 'Microsoft.Insights/activityLogAlerts@2020-10-01' = 
 }
 
 // ---- Optional AbuseIPDB secret ----
-// The project vault comes from main.bicep. The operator adds `abuseipdb-api-key` by hand; it never
-// passes through a template.
+// The project vault comes from main.bicep. The operator adds `abuseipdb-api-key` by hand (it never
+// passes through a template) before deploying with enableAbuseIpdbEnrichment=true.
 
 resource keyVault 'Microsoft.KeyVault/vaults@2023-07-01' existing = {
   name: keyVaultName(resourceGroup().id)
@@ -297,10 +297,15 @@ resource playbookResponder 'Microsoft.Authorization/roleAssignments@2022-04-01' 
   }
 }
 
-// Scoped to the vault (the secret does not exist at deploy time).
+resource abuseIpdbSecret 'Microsoft.KeyVault/vaults/secrets@2023-07-01' existing = {
+  parent: keyVault
+  name: 'abuseipdb-api-key'
+}
+
+// Only that one secret: the vault also holds the operator token and the TLS key.
 resource playbookSecretRead 'Microsoft.Authorization/roleAssignments@2022-04-01' = if (enableAbuseIpdbEnrichment) {
-  name: guid(resourceGroup().id, playbook.id, keyVaultSecretsUserRole)
-  scope: keyVault
+  name: guid(abuseIpdbSecret.id, playbook.id, keyVaultSecretsUserRole)
+  scope: abuseIpdbSecret
   properties: {
     roleDefinitionId: keyVaultSecretsUserRole
     principalId: playbook.identity.principalId
