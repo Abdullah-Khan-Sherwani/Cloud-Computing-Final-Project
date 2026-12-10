@@ -99,7 +99,11 @@ Ordered teardown for the Task 17 recreate proof. Without `-ConfirmDestroy` it pr
 ```
 1. Deletes only the flow-log child `fl-blogbert-vnet` under `NetworkWatcherRG/NetworkWatcher_eastasia`.
 2. Deletes `rg-blogbert-sec` (`az group delete --yes`).
-3. Purges the soft-deleted `kv-blogbert-*` vault, whose name the rebuild reuses.
+3. Purges the soft-deleted `kv-blogbert-*` vault, whose name the rebuild reuses, and re-reads to confirm.
+4. Deletes the subscription diagnostic setting `diag-activity-law-blogbert`.
+5. Deletes the `BlogBERT *` custom roles whose only assignable scope is `rg-blogbert-sec`.
+
+Every step re-reads after deleting and skips what is already gone, so a re-run finishes a partial teardown.
 It never touches the watcher itself, `rg-blogbert-gov` or `IBA1`. Run `deploy.ps1 -Phase core` to rebuild.
 
 ### `export_evidence.py`
