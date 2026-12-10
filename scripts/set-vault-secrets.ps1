@@ -32,9 +32,21 @@ if ($allowed -notcontains $myIp -and $allowed -notcontains "$myIp/32") {
     Write-Host "Added this machine's IP to the $vault firewall."
 }
 
-Invoke-BlogbertRetry -Attempts 12 -DelaySeconds 20 -What "write $BlogbertTokenSecret to $vault" -Test {
-    & $az keyvault secret set --vault-name $vault --name $BlogbertTokenSecret --file $TokenPath --encoding utf-8 -o none
-    $LASTEXITCODE -eq 0
+# Upload the trimmed value: a CRLF-saved or padded token file would otherwise store a token that never
+# matches (silent 401s). A private temp file keeps the value off the command line.
+$token = [IO.File]::ReadAllText($TokenPath).Trim()
+if (-not $token) { throw "Token file is empty: $TokenPath" }
+$tokenFile = Join-Path ([IO.Path]::GetTempPath()) 'blogbert-operator-token.trimmed'
+[IO.File]::WriteAllText($tokenFile, $token, (New-Object Text.UTF8Encoding $false))
+Remove-Variable token
+try {
+    Invoke-BlogbertRetry -Attempts 12 -DelaySeconds 20 -What "write $BlogbertTokenSecret to $vault" -Test {
+        & $az keyvault secret set --vault-name $vault --name $BlogbertTokenSecret --file $tokenFile --encoding utf-8 -o none
+        $LASTEXITCODE -eq 0
+    }
+}
+finally {
+    Remove-Item -LiteralPath $tokenFile
 }
 Write-Host "Stored $BlogbertTokenSecret in $vault (value not printed)."
 
