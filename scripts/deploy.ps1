@@ -6,6 +6,8 @@
     core       = infra/main.bicep                (rg-blogbert-sec; needs SSH public key and operator /32)
     siem       = infra/siem-soar.bicep           (rg-blogbert-sec; run after the first AZFW* rows exist)
     rg-gov     = infra/rg-governance.bicep       (rg-blogbert-sec; RG budget, tag and guardrail policies)
+    app        = infra/app.bicep                 (rg-blogbert-sec; installs the committed app/ on both VMs;
+                                                  VMs running, after set-vault-secrets.ps1)
     autostop   = infra/auto-stop.bicep           (rg-blogbert-sec; nightly 02:00 PKT stop Logic App)
 .PARAMETER WhatIf
     Run "az deployment ... what-if" instead of creating anything.
@@ -23,7 +25,7 @@
 [CmdletBinding()]
 param(
     [Parameter(Mandatory)]
-    [ValidateSet('governance', 'core', 'siem', 'rg-gov', 'autostop')]
+    [ValidateSet('governance', 'core', 'siem', 'rg-gov', 'app', 'autostop')]
     [string]$Phase,
 
     [switch]$WhatIf,
@@ -46,6 +48,7 @@ $phases = @{
     'core'       = @{ Scope = 'group'; Template = 'infra/main.bicep'              }
     'siem'       = @{ Scope = 'group'; Template = 'infra/siem-soar.bicep'         }
     'rg-gov'     = @{ Scope = 'group'; Template = 'infra/rg-governance.bicep'     }
+    'app'        = @{ Scope = 'group'; Template = 'infra/app.bicep'               }
     'autostop'   = @{ Scope = 'group'; Template = 'infra/auto-stop.bicep'         }
 }
 $spec = $phases[$Phase]
@@ -111,10 +114,25 @@ elseif ($Phase -eq 'siem') {
     $azArgs += @('--parameters', "soarArmed=$armedStr", "sentinelServicePrincipalObjectId=$SentinelSpObjectId")
     Write-Host "SIEM/SOAR parameters: soarArmed=$armedStr, sentinelSpPresent=$([bool]$SentinelSpObjectId)."
 }
+elseif ($Phase -eq 'app') {
+    # Ship what is committed, as stored (LF; autocrlf would add CR because a subtree archive cannot see
+    # the root .gitattributes). The archive is too long for a command line, so it goes in a parameters file.
+    $archive = Join-Path ([IO.Path]::GetTempPath()) 'blogbert-app.tgz'
+    & git -C $repoRoot -c core.autocrlf=false archive --format=tar.gz -o $archive HEAD:app __init__.py web vault
+    if ($LASTEXITCODE -ne 0) { throw '[app] git archive failed.' }
+    $paramFile = Join-Path ([IO.Path]::GetTempPath()) 'blogbert-app.parameters.json'
+    $params = @{ appArchive = @{ value = [Convert]::ToBase64String([IO.File]::ReadAllBytes($archive)) } }
+    [IO.File]::WriteAllText($paramFile, (@{ parameters = $params } | ConvertTo-Json -Depth 4), (New-Object Text.UTF8Encoding $false))
+    Remove-Item -LiteralPath $archive
+    $azArgs += @('--parameters', "@$paramFile", '-o', 'none')
+    Write-Host "[app] Packed app/ from commit $((& git -C $repoRoot rev-parse --short HEAD).Trim())."
+}
 
 Write-Host "[$Phase] az deployment $($spec.Scope) $verb --template-file $($spec.Template)"
 & $az @azArgs
-if ($LASTEXITCODE -ne 0) { throw "[$Phase] $verb failed with exit code $LASTEXITCODE." }
+$deployExit = $LASTEXITCODE
+if ($Phase -eq 'app') { Remove-Item -LiteralPath $paramFile }
+if ($deployExit -ne 0) { throw "[$Phase] $verb failed with exit code $deployExit." }
 Write-Host "[$Phase] $verb finished at $(Get-UtcStamp)."
 
 # Content Hub solutions bring the Azure Firewall and Azure Activity data connectors. Installing one

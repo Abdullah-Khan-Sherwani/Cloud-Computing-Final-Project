@@ -11,6 +11,7 @@ main.bicep (rg-blogbert-sec)
   storage + modules/flowLogs.bicep (NetworkWatcherRG)
 siem-soar.bicep (rg-blogbert-sec)       Sentinel, NRT rules, email alert, SOAR
 rg-governance.bicep (rg-blogbert-sec)   $30 budget, require-`project`-tag policy, guardrail policies
+app.bicep (rg-blogbert-sec)             run commands that install app/ on both VMs
 auto-stop.bicep (rg-blogbert-sec)       nightly 02:00 PKT stop Logic App, custom stop-only role
 ```
 
@@ -34,6 +35,10 @@ az deployment group create -g rg-blogbert-sec -f infra/siem-soar.bicep -p sentin
 
 # Phase 3
 az deployment group create -g rg-blogbert-sec -f infra/rg-governance.bicep
+
+# App, with the VMs running and the vault secrets set (scripts/set-vault-secrets.ps1).
+# scripts/deploy.ps1 -Phase app passes the committed app/ folder as appArchive.
+.\scripts\deploy.ps1 -Phase app
 
 # Auto-stop (any time after Phase 1)
 az deployment group create -g rg-blogbert-sec -f infra/auto-stop.bicep

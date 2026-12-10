@@ -38,7 +38,7 @@ $env:BLOGBERT_OPERATOR_TOKEN = "<any local value>"
 - Both VMs: this `app/` folder at `/opt/blogbert/app`, world-readable.
 - `vm-data-01`: install `vault/blogbert-vault.service`. System `python3` only.
 - `vm-app-01`: venv at `/opt/blogbert/venv` from `web/requirements.txt`; `web/blogbert-secrets.service`
-  and `web/blogbert-web.service`; `web/nginx-blogbert.conf` in `/etc/nginx/sites-enabled/`.
+  and `web/blogbert-web.service`; `web/nginx-blogbert.conf` as `/etc/nginx/sites-available/blogbert`, linked from `sites-enabled`.
 - `/etc/blogbert/blogbert.env` (root, mode 600) holds `LOG_ANALYTICS_WORKSPACE_ID`,
   `AZURE_SUBSCRIPTION_ID` and `KEY_VAULT_NAME`. No secrets.
 - At boot `blogbert-secrets.service` runs `web/fetch-secrets.sh`: the VM's managed identity reads
