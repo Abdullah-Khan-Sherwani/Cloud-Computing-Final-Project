@@ -128,6 +128,7 @@ resource rcgDnat 'Microsoft.Network/firewallPolicies/ruleCollectionGroups@2024-0
         action: { type: 'DNAT' }
         rules: [
           dnatRule('dnat-blogbert-ui', ipg['ipg-demo-clients'], pipIngress.properties.ipAddress, '80', '10.11.1.4', '8080')
+          dnatRule('dnat-blogbert-ui-https', ipg['ipg-demo-clients'], pipIngress.properties.ipAddress, '443', '10.11.1.4', '443')
           dnatRule('dnat-partner-api', ipg['ipg-trusted-partners'], pipIngress.properties.ipAddress, '8443', '10.11.1.4', '8443')
           dnatRule('dnat-app-ssh', ipg['ipg-admin-ips'], pipIngress.properties.ipAddress, '2222', '10.11.1.4', '22')
           dnatRule('dnat-data-ssh', ipg['ipg-admin-ips'], pipIngress.properties.ipAddress, '2223', '10.11.2.4', '22')

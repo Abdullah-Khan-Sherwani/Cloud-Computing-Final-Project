@@ -67,7 +67,7 @@ Write-Host "Verified: $RuleName absent from $NsgName."
 
 # 4. Fresh-socket test through the public ingress. /api/v1/vault/status crosses app -> vault (TCP 5000).
 $ingressIp = Get-BlogbertIngressIp
-$url = "http://$ingressIp/api/v1/vault/status"
+$url = "https://$ingressIp/api/v1/vault/status"
 Invoke-BlogbertRetry -Attempts 12 -What "HTTP 200 from $url" -Test {
     (Get-BlogbertHttpCode -Url $url) -eq '200'
 }

@@ -1,6 +1,7 @@
 #!/bin/sh
-# Boot step on vm-app-01 (blogbert-secrets.service): reads the operator token from Key Vault with the
-# VM's managed identity and writes it to tmpfs, so no secret is stored on disk. Needs KEY_VAULT_NAME.
+# Boot step on vm-app-01 (blogbert-secrets.service): reads the operator token and the TLS key and
+# certificate (one PEM) from Key Vault with the VM's managed identity and writes them to tmpfs, so no
+# secret is stored on disk. Needs KEY_VAULT_NAME.
 set -eu
 : "${KEY_VAULT_NAME:?set in /etc/blogbert/blogbert.env}"
 OUT=/run/blogbert
@@ -22,3 +23,5 @@ secret() {
 
 printf 'BLOGBERT_OPERATOR_TOKEN=%s\n' "$(secret blogbert-operator-token)" > "$OUT/secrets.env.tmp"
 mv "$OUT/secrets.env.tmp" "$OUT/secrets.env"
+secret blogbert-tls > "$OUT/tls.pem.tmp"
+mv "$OUT/tls.pem.tmp" "$OUT/tls.pem"

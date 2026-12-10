@@ -57,9 +57,10 @@ row() {
 }
 
 # http_check VANTAGE TEST URL EXPECT LAYER. Expect 200 for allowed, BLOCKED for denied (no HTTP response).
+# -k: the public :443 certificate is self-signed (Key Vault, CN=blogbert-demo).
 http_check() {
   local code observed
-  code=$(curl -s -o /dev/null -w '%{http_code}' --max-time 8 "$3" 2>/dev/null)
+  code=$(curl -sk -o /dev/null -w '%{http_code}' --max-time 8 "$3" 2>/dev/null)
   observed=${code:-000}
   [ "$observed" = 000 ] && observed=BLOCKED
   row "$1" "$2" "$3" "$4" "$observed" "$5"
@@ -83,11 +84,12 @@ burst_check() {
     dist=$(hey -n 40 -c 10 "$url" 2>/dev/null | awk '/\[[0-9]+\]/ { gsub(/[\[\]]/, ""); print $1, $2 }')
   else
     dist=$("$PY" - "$url" 40 10 <<'PY'
-import collections, concurrent.futures as cf, sys, urllib.error, urllib.request
+import collections, concurrent.futures as cf, ssl, sys, urllib.error, urllib.request
 url, n, c = sys.argv[1], int(sys.argv[2]), int(sys.argv[3])
+self_signed = ssl._create_unverified_context()
 def hit(_):
     try:
-        with urllib.request.urlopen(url, timeout=8) as r:
+        with urllib.request.urlopen(url, timeout=8, context=self_signed) as r:
             return r.status
     except urllib.error.HTTPError as e:
         return e.code
@@ -111,10 +113,11 @@ printf '%-9s %-28s %-34s %-9s %-9s %-5s %s\n' VANTAGE TEST TARGET EXPECT OBSERVE
 
 case "$MODE" in
   external)
-    http_check "$VANTAGE" "GET /health" "http://$INGRESS_IP/health" 200 "dnat-blogbert-ui (ipg-demo-clients) -> nginx :8080"
+    http_check "$VANTAGE" "GET /health :80 redirects" "http://$INGRESS_IP/health" 301 "dnat-blogbert-ui (ipg-demo-clients) -> nginx :8080 -> https"
+    http_check "$VANTAGE" "GET /health :443" "https://$INGRESS_IP/health" 200 "dnat-blogbert-ui-https (ipg-demo-clients) -> nginx :443"
     http_check "$VANTAGE" "GET /partner/status :8443" "http://$INGRESS_IP:8443/partner/status" "$PARTNER_EXPECT" \
       "dnat-partner-api (ipg-trusted-partners)"
-    burst_check "$VANTAGE" "http://$INGRESS_IP/health"
+    burst_check "$VANTAGE" "https://$INGRESS_IP/health"
     ;;
   app)
     http_check "$VANTAGE" "ALLOW vault /health" "http://$DATA_IP:5000/health" 200 "allow-web-to-vault (FW) + Allow-Web-To-Vault (nsg-data 200)"

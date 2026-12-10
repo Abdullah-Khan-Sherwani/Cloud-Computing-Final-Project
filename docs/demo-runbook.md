@@ -39,7 +39,7 @@ Before the demo, confirm `ipg-trusted-partners` does **not** yet contain `<MY_IP
 |---|---|---|---|
 | 0:00–1:00 | **Story** | BlogBERT: a B2B SEO content pipeline for an industrial client (synthetic *Mehran Metal Containers* data). Two real threats: data exfiltration via SSRF (T1041) and lateral movement into the token vault (T1210/T1021). | Title slide, one sentence per threat |
 | 1:00–2:00 | **Architecture** | VNet `vnet-blogbert-ea` (4 subnets), Basic firewall, 4 UDRs, two NSGs with ASGs, zero public IPs on VMs | Diagram; `Get-AzEffectiveRouteTable` output (pre-saved) |
-| 2:00–3:30 | **Allowed traffic** | UI on `http://<INGRESS_IP>/`. Save a draft (proxied to the vault, 200). Show `api.github.com` allowed from the app VM. | Browser UI; `verify-traffic.sh --mode app` ALLOW rows PASS |
+| 2:00–3:30 | **Allowed traffic** | UI on `https://<INGRESS_IP>/` (self-signed certificate; `http://` answers 301). Save a draft (proxied to the vault, 200). Show `api.github.com` allowed from the app VM. | Browser UI; `verify-traffic.sh --mode app` ALLOW rows PASS |
 | 3:30–4:30 | **Partner API before/after** | `:8443` BLOCKED, then add `<MY_IP>` to `ipg-trusted-partners`, then `:8443` 200 (section 3, step 5). | Two terminal rows, time-stamped |
 | 4:30–5:30 | **Blocked traffic** | DENY rows: outbound telnet / SSH / RDP (`nsg-app`), inbound `:8081` (`nsg-data`), `pastebin.com` / `httpbin.org` (firewall L7). | Table, layer column |
 | 5:30–6:00 | **Sentinel trigger** | Run the `attack` probe **now** (SSH to vm-app-01). Start the stopwatch for the NRT delay. | Probe exit line; Sentinel incident pending |
@@ -55,7 +55,7 @@ Before the demo, confirm `ipg-trusted-partners` does **not** yet contain `<MY_IP
 
 ## 3. Copy-paste operator commands
 
-**Step 1 — allowed UI and SOC view.** `http://<INGRESS_IP>/` in the browser. Use the operator token from your password manager for writes.
+**Step 1 — allowed UI and SOC view.** `https://<INGRESS_IP>/` in the browser (accept the self-signed certificate warning; it comes from Key Vault). Use the operator token from your password manager for writes.
 
 **Step 2 — firewall-side ALLOW proof from the app VM**
 ```bash
@@ -90,7 +90,7 @@ The probe comes from `10.11.1.4` to `10.11.2.4:5432`. It is denied at the firewa
 
 **Step 7 — containment proof (fresh socket)**
 ```bash
-curl -s -o /dev/null -w '%{http_code}\n' -H 'Connection: close' http://<INGRESS_IP>/api/v1/vault/status   # expect 503 (quarantine)
+curl -sk -o /dev/null -w '%{http_code}\n' -H 'Connection: close' https://<INGRESS_IP>/api/v1/vault/status   # expect 503 (quarantine)
 ```
 On vm-data-01, confirm the vault itself is healthy: `curl -s http://127.0.0.1:5000/health` returns 200.
 
@@ -158,7 +158,7 @@ AZFWApplicationRule
 | 1 | VNet, subnets, inbound and outbound NSGs | 4 subnets, 2 ASGs, zero VM public IPs. Outbound deny: `vm-app-01 → :23 / :445 / 10.11.2.4:22 / :3389` via `Deny-Unsafe-Lateral-And-Cleartext`. Inbound deny: `vm-app-01 → 10.11.2.4:8081` passes the firewall and is dropped at `nsg-data` `Deny-NSG-Inbound-Test-8081`. | `verify-traffic.sh --mode app` DENY rows PASS |
 | 2 | DDoS protection and cost rationale | Infrastructure protection active on `pip-afw-ingress`. Paid plan documented with `what-if`. 429 labelled app-layer. | `docs/ddos-protection-design.md`; external burst row PASS |
 | 3 | Azure Firewall and UDR routing | `afw-blogbert` (Basic). `Get-AzEffectiveRouteTable` and `show-next-hop` show `VirtualAppliance → <fw private IP>` on both VMs. | Route output shows the firewall next hop |
-| 4 | Allowed vs. blocked proof | Allowed: `:80`, Partner `:8443` after the IP-group change, `:5000` vault from app, `api.github.com`. Blocked: `:5432` `deny-raw-db-bypass`, vault egress `deny-data-all-routed-egress`, `pastebin.com` `deny-exfil-fqdns`. | Timestamped `verify-traffic.sh` tables and the KQL denies |
+| 4 | Allowed vs. blocked proof | Allowed: `:443` (`:80` → 301), Partner `:8443` after the IP-group change, `:5000` vault from app, `api.github.com`. Blocked: `:5432` `deny-raw-db-bypass`, vault egress `deny-data-all-routed-egress`, `pastebin.com` `deny-exfil-fqdns`. | Timestamped `verify-traffic.sh` tables and the KQL denies |
 
 ### 5.2 Supporting sheets (Task 12, 6, 17, 18)
 

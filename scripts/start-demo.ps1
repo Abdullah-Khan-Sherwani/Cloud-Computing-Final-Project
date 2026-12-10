@@ -96,7 +96,7 @@ foreach ($nic in $expectedPrefixes.Keys) {
 # 7. Smoke test through the public ingress. Retries cover DNAT propagation and app start-up.
 $ingressIp = Get-BlogbertIngressIp
 Invoke-BlogbertRetry -Attempts 12 -What 'HTTP 200 on /health via pip-afw-ingress' -Test {
-    (Get-BlogbertHttpCode -Url "http://$ingressIp/health") -eq '200'
+    (Get-BlogbertHttpCode -Url "https://$ingressIp/health") -eq '200'
 }
 
 Write-Host ''

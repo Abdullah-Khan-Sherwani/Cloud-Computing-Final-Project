@@ -101,7 +101,7 @@ resource nsgApp 'Microsoft.Network/networkSecurityGroups@2024-05-01' = {
   tags: tags
   properties: {
     securityRules: [
-      rule('Allow-AzFw-DNAT-To-Web', 200, 'Inbound', 'Allow', fromFirewall, toWeb, ['8080', '8443'])
+      rule('Allow-AzFw-DNAT-To-Web', 200, 'Inbound', 'Allow', fromFirewall, toWeb, ['8080', '8443', '443'])
       rule('Allow-AzFw-Operator-SSH', 210, 'Inbound', 'Allow', fromFirewall, toWeb, ['22'])
       denyAll('Inbound')
       rule('Allow-Web-To-Vault-Inspected', 200, 'Outbound', 'Allow', fromWeb, toVault, ['5000', '5432', '8081'])

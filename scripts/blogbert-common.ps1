@@ -74,10 +74,10 @@ function Get-BlogbertPublicIp {
 }
 
 function Get-BlogbertHttpCode {
-    # curl.exe with "Connection: close" opens a fresh TCP socket, like the app does.
-    # Returns the 3-digit code, or 000 when no HTTP response came back.
+    # curl.exe with "Connection: close" opens a fresh TCP socket, like the app does. -k: the
+    # :443 certificate is self-signed. Returns the 3-digit code, or 000 when no HTTP response came back.
     param([Parameter(Mandatory)][string]$Url)
-    & curl.exe -s -o NUL -w '%{http_code}' -H 'Connection: close' --max-time 10 $Url
+    & curl.exe -sk -o NUL -w '%{http_code}' -H 'Connection: close' --max-time 10 $Url
 }
 
 function Invoke-BlogbertRetry {
