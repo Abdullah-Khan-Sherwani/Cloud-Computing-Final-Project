@@ -12,6 +12,9 @@ $BlogbertVnet         = 'vnet-blogbert-ea'
 $BlogbertPipIngress   = 'pip-afw-ingress'
 $BlogbertPipMgmt      = 'pip-afw-mgmt'
 $BlogbertVms          = @('vm-app-01', 'vm-data-01')
+$BlogbertWorkspace    = 'law-blogbert-sec'
+# Content Hub solutions that provide the Azure Firewall and Azure Activity data connectors.
+$BlogbertSentinelSolutions = @('sentinel4azurefirewall.sentinel4azurefirewall', 'azuresentinel.azure-sentinel-solution-azureactivity')
 # RFC 5737 documentation sentinel. Every IP group must keep it, so no group is ever empty.
 $BlogbertSentinelCidr = '198.51.100.254/32'
 

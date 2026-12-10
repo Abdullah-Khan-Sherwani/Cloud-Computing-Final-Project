@@ -114,3 +114,35 @@ Write-Host "[$Phase] az deployment $($spec.Scope) $verb --template-file $($spec.
 & $az @azArgs
 if ($LASTEXITCODE -ne 0) { throw "[$Phase] $verb failed with exit code $LASTEXITCODE." }
 Write-Host "[$Phase] $verb finished at $(Get-UtcStamp)."
+
+# Content Hub solutions bring the Azure Firewall and Azure Activity data connectors. Installing one
+# deploys its packaged template, as the portal does. Already-installed solutions are skipped.
+if ($Phase -eq 'siem' -and -not $WhatIf) {
+    $subId = (& $az account show --query id -o tsv).Trim()
+    $sentinelApi = "https://management.azure.com/subscriptions/$subId/resourceGroups/$BlogbertRg/providers/" +
+        "Microsoft.OperationalInsights/workspaces/$BlogbertWorkspace/providers/Microsoft.SecurityInsights"
+    $installed = @(& $az rest --method get --url "$sentinelApi/contentPackages?api-version=2024-09-01" `
+        --query 'value[].properties.contentId' -o tsv)
+    foreach ($contentId in $BlogbertSentinelSolutions) {
+        if ($installed -contains $contentId) { Write-Host "[siem] Solution $contentId already installed."; continue }
+        $packageId = (& $az rest --method get --url "$sentinelApi/contentProductPackages?api-version=2024-09-01" `
+            --query "value[?properties.contentId=='$contentId'].name | [0]" -o tsv).Trim()
+        if (-not $packageId) { throw "[siem] Solution $contentId not found in the Content Hub catalog." }
+        # The packaged template is large and may hold non-ASCII text: read az output as UTF-8.
+        $prevEncoding = [Console]::OutputEncoding
+        $env:PYTHONIOENCODING = 'utf-8'
+        [Console]::OutputEncoding = [Text.Encoding]::UTF8
+        $template = & $az rest --method get --url "$sentinelApi/contentProductPackages/$packageId`?api-version=2024-09-01" `
+            --query 'properties.packagedContent' -o json
+        [Console]::OutputEncoding = $prevEncoding
+        if ($LASTEXITCODE -ne 0) { throw "[siem] Could not read the package for $contentId." }
+        $templateFile = Join-Path ([IO.Path]::GetTempPath()) "$packageId.json"
+        [IO.File]::WriteAllText($templateFile, ($template -join "`n"), (New-Object Text.UTF8Encoding $false))
+        & $az deployment group create --resource-group $BlogbertRg --name "blogbert-solution-$(Get-Date -Format 'yyyyMMddHHmmss')" `
+            --template-file $templateFile --parameters "workspace=$BlogbertWorkspace" "workspace-location=$BlogbertLocation" -o none
+        $deployExit = $LASTEXITCODE
+        Remove-Item -LiteralPath $templateFile
+        if ($deployExit -ne 0) { throw "[siem] Installing solution $contentId failed." }
+        Write-Host "[siem] Installed solution $contentId."
+    }
+}

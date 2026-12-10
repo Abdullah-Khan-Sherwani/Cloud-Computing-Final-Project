@@ -47,6 +47,14 @@ resource sentinel 'Microsoft.SecurityInsights/onboardingStates@2024-03-01' = {
   dependsOn: [sentinelSolution]
 }
 
+module activityLog 'modules/activityLog.bicep' = {
+  name: 'blogbert-activity-log'
+  scope: subscription()
+  params: {
+    workspaceId: law.id
+  }
+}
+
 var rawDbRuleGuid = guid(law.id, 'BlogBERT-NRT-RawDB-Bypass')
 
 var nrtRules = [
