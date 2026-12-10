@@ -1,4 +1,4 @@
-// Phase 3 (Task 18): RG budget and tag policy for rg-blogbert-sec.
+// Phase 3 (Task 18): RG budget, tag policy and guardrail policies for rg-blogbert-sec.
 import { govResourceGroupName, budgetActionGroupName } from 'modules/shared.bicep'
 
 @description('First day of a month; Azure rejects a new budget that starts before the current month.')
@@ -52,3 +52,36 @@ resource requireProjectTag 'Microsoft.Authorization/policyAssignments@2024-04-01
     notScopes: exemptFirewallPolicies ? [resourceId('Microsoft.Network/firewallPolicies', 'afwp-blogbert')] : []
   }
 }
+
+// Guardrails so nobody can re-expose the vault. Firewall subnets cannot have an NSG, so that one audits.
+var guardrails = [
+  {
+    name: 'policy-deny-nic-public-ip'
+    displayName: 'Network interfaces should not have public IPs'
+    definitionId: '83a86a26-fd1f-447c-b59d-e51f44264114'
+    parameters: {}
+  }
+  {
+    name: 'policy-audit-subnet-nsg'
+    displayName: 'Subnets should be associated with a Network Security Group'
+    definitionId: 'e71308d3-144b-4262-b144-efdc3cc90517'
+    parameters: { effect: { value: 'AuditIfNotExists' } }
+  }
+  {
+    name: 'policy-allowed-locations'
+    displayName: 'Allowed locations: eastasia'
+    definitionId: 'e56962a6-4747-49cd-b67b-bf8b01975c4c'
+    parameters: { listOfAllowedLocations: { value: [resourceGroup().location] } }
+  }
+]
+
+resource guardrailAssignments 'Microsoft.Authorization/policyAssignments@2024-04-01' = [
+  for g in guardrails: {
+    name: g.name
+    properties: {
+      displayName: g.displayName
+      policyDefinitionId: tenantResourceId('Microsoft.Authorization/policyDefinitions', g.definitionId)
+      parameters: g.parameters
+    }
+  }
+]
