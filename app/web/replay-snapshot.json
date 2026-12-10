@@ -1,19 +1,9 @@
 {
   "status": "captured",
-  "captured_at": "2026-12-07T19:51:46Z",
+  "captured_at": "2026-12-10T11:50:07Z",
   "source": "Azure Log Analytics (law-blogbert-sec, 24h window, external IPs masked)",
   "firewall_logs": [
     {
-      "action": "DNAT",
-      "destination": "<external-masked>",
-      "port": "2223",
-      "protocol": "TCP",
-      "rule": "dnat-data-ssh",
-      "source": "<external-masked>",
-      "table": "AZFWNatRule",
-      "time": "2026-12-07T19:49:24.91204Z"
-    },
-    {
       "action": "Allow",
       "destination": "10.11.2.4",
       "port": "5000",
@@ -21,87 +11,237 @@
       "rule": "allow-web-to-vault",
       "source": "10.11.1.4",
       "table": "AZFWNetworkRule",
-      "time": "2026-12-07T19:49:23.700554Z"
-    },
-    {
-      "action": "Allow",
-      "destination": "10.11.2.4",
-      "port": "5000",
-      "protocol": "TCP",
-      "rule": "allow-web-to-vault",
-      "source": "10.11.1.4",
-      "table": "AZFWNetworkRule",
-      "time": "2026-12-07T19:49:22.676335Z"
-    },
-    {
-      "action": "Allow",
-      "destination": "10.11.2.4",
-      "port": "5000",
-      "protocol": "TCP",
-      "rule": "allow-web-to-vault",
-      "source": "10.11.1.4",
-      "table": "AZFWNetworkRule",
-      "time": "2026-12-07T19:49:21.618515Z"
+      "time": "2026-12-10T11:45:55.797017Z"
     },
     {
       "action": "DNAT",
       "destination": "<external-masked>",
-      "port": "80",
+      "port": "443",
       "protocol": "TCP",
-      "rule": "dnat-blogbert-ui",
+      "rule": "dnat-blogbert-ui-https",
       "source": "<external-masked>",
       "table": "AZFWNatRule",
-      "time": "2026-12-07T19:49:21.443591Z"
-    },
-    {
-      "action": "Allow",
-      "destination": "10.11.2.4",
-      "port": "5000",
-      "protocol": "TCP",
-      "rule": "allow-web-to-vault",
-      "source": "10.11.1.4",
-      "table": "AZFWNetworkRule",
-      "time": "2026-12-07T19:49:20.372266Z"
-    },
-    {
-      "action": "Allow",
-      "destination": "10.11.2.4",
-      "port": "5000",
-      "protocol": "TCP",
-      "rule": "allow-web-to-vault",
-      "source": "10.11.1.4",
-      "table": "AZFWNetworkRule",
-      "time": "2026-12-07T19:49:19.349008Z"
-    },
-    {
-      "action": "Allow",
-      "destination": "10.11.2.4",
-      "port": "5000",
-      "protocol": "TCP",
-      "rule": "allow-web-to-vault",
-      "source": "10.11.1.4",
-      "table": "AZFWNetworkRule",
-      "time": "2026-12-07T19:49:18.290825Z"
-    },
-    {
-      "action": "DNAT",
-      "destination": "<external-masked>",
-      "port": "80",
-      "protocol": "TCP",
-      "rule": "dnat-blogbert-ui",
-      "source": "<external-masked>",
-      "table": "AZFWNatRule",
-      "time": "2026-12-07T19:49:18.127514Z"
+      "time": "2026-12-10T11:45:55.503458Z"
     },
     {
       "action": "Deny",
       "destination": "<external-masked>",
-      "port": "2222",
+      "port": "80",
       "protocol": "TCP",
       "rule": "",
       "source": "<external-masked>",
       "table": "AZFWNetworkRule",
-      "time": "2026-12-07T19:47:00.316152Z"
+      "time": "2026-12-10T11:42:30.470812Z"
+    },
+    {
+      "action": "Allow",
+      "destination": "10.11.2.4",
+      "port": "5000",
+      "protocol": "TCP",
+      "rule": "allow-web-to-vault",
+      "source": "10.11.1.4",
+      "table": "AZFWNetworkRule",
+      "time": "2026-12-10T11:41:59.448446Z"
+    },
+    {
+      "action": "Allow",
+      "destination": "10.11.2.4",
+      "port": "5000",
+      "protocol": "TCP",
+      "rule": "allow-web-to-vault",
+      "source": "10.11.1.4",
+      "table": "AZFWNetworkRule",
+      "time": "2026-12-10T11:41:58.423944Z"
+    },
+    {
+      "action": "Allow",
+      "destination": "10.11.2.4",
+      "port": "5000",
+      "protocol": "TCP",
+      "rule": "allow-web-to-vault",
+      "source": "10.11.1.4",
+      "table": "AZFWNetworkRule",
+      "time": "2026-12-10T11:41:57.363492Z"
+    },
+    {
+      "action": "DNAT",
+      "destination": "<external-masked>",
+      "port": "443",
+      "protocol": "TCP",
+      "rule": "dnat-blogbert-ui-https",
+      "source": "<external-masked>",
+      "table": "AZFWNatRule",
+      "time": "2026-12-10T11:41:57.052457Z"
+    },
+    {
+      "action": "Deny",
+      "destination": "10.11.2.4",
+      "port": "5432",
+      "protocol": "TCP",
+      "rule": "deny-raw-db-bypass",
+      "source": "10.11.1.4",
+      "table": "AZFWNetworkRule",
+      "time": "2026-12-10T11:36:36.43867Z"
+    },
+    {
+      "action": "Deny",
+      "destination": "10.11.2.4",
+      "port": "5432",
+      "protocol": "TCP",
+      "rule": "deny-raw-db-bypass",
+      "source": "10.11.1.4",
+      "table": "AZFWNetworkRule",
+      "time": "2026-12-10T11:36:35.415459Z"
+    },
+    {
+      "action": "Deny",
+      "destination": "10.11.2.4",
+      "port": "5432",
+      "protocol": "TCP",
+      "rule": "deny-raw-db-bypass",
+      "source": "10.11.1.4",
+      "table": "AZFWNetworkRule",
+      "time": "2026-12-10T11:36:34.390625Z"
+    },
+    {
+      "action": "Deny",
+      "destination": "10.11.2.4",
+      "port": "5432",
+      "protocol": "TCP",
+      "rule": "deny-raw-db-bypass",
+      "source": "10.11.1.4",
+      "table": "AZFWNetworkRule",
+      "time": "2026-12-10T11:36:33.34888Z"
+    },
+    {
+      "action": "Deny",
+      "destination": "<external-masked>",
+      "port": "443",
+      "protocol": "TCP",
+      "rule": "deny-data-all-routed-egress",
+      "source": "10.11.2.4",
+      "table": "AZFWNetworkRule",
+      "time": "2026-12-10T11:34:03.823452Z"
+    },
+    {
+      "action": "Deny",
+      "destination": "<external-masked>",
+      "port": "443",
+      "protocol": "TCP",
+      "rule": "deny-data-all-routed-egress",
+      "source": "10.11.2.4",
+      "table": "AZFWNetworkRule",
+      "time": "2026-12-10T11:34:01.779572Z"
+    },
+    {
+      "action": "Deny",
+      "destination": "<external-masked>",
+      "port": "443",
+      "protocol": "TCP",
+      "rule": "deny-data-all-routed-egress",
+      "source": "10.11.2.4",
+      "table": "AZFWNetworkRule",
+      "time": "2026-12-10T11:34:00.751607Z"
+    },
+    {
+      "action": "Deny",
+      "destination": "<external-masked>",
+      "port": "443",
+      "protocol": "TCP",
+      "rule": "deny-data-all-routed-egress",
+      "source": "10.11.2.4",
+      "table": "AZFWNetworkRule",
+      "time": "2026-12-10T11:33:59.72758Z"
+    },
+    {
+      "action": "Deny",
+      "destination": "<external-masked>",
+      "port": "443",
+      "protocol": "TCP",
+      "rule": "deny-data-all-routed-egress",
+      "source": "10.11.2.4",
+      "table": "AZFWNetworkRule",
+      "time": "2026-12-10T11:33:58.70447Z"
+    },
+    {
+      "action": "Deny",
+      "destination": "<external-masked>",
+      "port": "443",
+      "protocol": "TCP",
+      "rule": "deny-data-all-routed-egress",
+      "source": "10.11.2.4",
+      "table": "AZFWNetworkRule",
+      "time": "2026-12-10T11:33:57.679528Z"
+    },
+    {
+      "action": "Deny",
+      "destination": "<external-masked>",
+      "port": "443",
+      "protocol": "TCP",
+      "rule": "deny-data-all-routed-egress",
+      "source": "10.11.2.4",
+      "table": "AZFWNetworkRule",
+      "time": "2026-12-10T11:33:56.637467Z"
+    },
+    {
+      "action": "Deny",
+      "destination": "<external-masked>",
+      "port": "443",
+      "protocol": "TCP",
+      "rule": "deny-data-all-routed-egress",
+      "source": "10.11.2.4",
+      "table": "AZFWNetworkRule",
+      "time": "2026-12-10T11:33:45.007639Z"
+    },
+    {
+      "action": "Deny",
+      "destination": "<external-masked>",
+      "port": "443",
+      "protocol": "TCP",
+      "rule": "deny-data-all-routed-egress",
+      "source": "10.11.2.4",
+      "table": "AZFWNetworkRule",
+      "time": "2026-12-10T11:33:28.624475Z"
+    },
+    {
+      "action": "Deny",
+      "destination": "<external-masked>",
+      "port": "443",
+      "protocol": "TCP",
+      "rule": "deny-data-all-routed-egress",
+      "source": "10.11.2.4",
+      "table": "AZFWNetworkRule",
+      "time": "2026-12-10T11:33:20.112473Z"
+    },
+    {
+      "action": "Deny",
+      "destination": "<external-masked>",
+      "port": "443",
+      "protocol": "TCP",
+      "rule": "deny-data-all-routed-egress",
+      "source": "10.11.2.4",
+      "table": "AZFWNetworkRule",
+      "time": "2026-12-10T11:33:16.080467Z"
+    },
+    {
+      "action": "Deny",
+      "destination": "<external-masked>",
+      "port": "443",
+      "protocol": "TCP",
+      "rule": "deny-data-all-routed-egress",
+      "source": "10.11.2.4",
+      "table": "AZFWNetworkRule",
+      "time": "2026-12-10T11:33:14.032486Z"
+    },
+    {
+      "action": "Deny",
+      "destination": "httpbin.org",
+      "port": "443",
+      "protocol": "HTTPS",
+      "rule": "deny-exfil-fqdns",
+      "source": "10.11.1.4",
+      "table": "AZFWApplicationRule",
+      "time": "2026-12-10T11:33:13.034608Z"
     },
     {
       "action": "Deny",
@@ -111,420 +251,273 @@
       "rule": "deny-exfil-fqdns",
       "source": "10.11.1.4",
       "table": "AZFWApplicationRule",
-      "time": "2026-12-07T19:43:45.707516Z"
+      "time": "2026-12-10T11:33:13.01999Z"
     },
     {
       "action": "Deny",
-      "destination": "10.11.2.4",
-      "port": "5432",
-      "protocol": "TCP",
-      "rule": "deny-raw-db-bypass",
-      "source": "10.11.1.4",
-      "table": "AZFWNetworkRule",
-      "time": "2026-12-07T19:43:44.755793Z"
-    },
-    {
-      "action": "Deny",
-      "destination": "10.11.2.4",
-      "port": "5432",
-      "protocol": "TCP",
-      "rule": "deny-raw-db-bypass",
-      "source": "10.11.1.4",
-      "table": "AZFWNetworkRule",
-      "time": "2026-12-07T19:43:43.731844Z"
-    },
-    {
-      "action": "Deny",
-      "destination": "10.11.2.4",
-      "port": "5432",
-      "protocol": "TCP",
-      "rule": "deny-raw-db-bypass",
-      "source": "10.11.1.4",
-      "table": "AZFWNetworkRule",
-      "time": "2026-12-07T19:43:42.707761Z"
-    },
-    {
-      "action": "Deny",
-      "destination": "10.11.2.4",
-      "port": "5432",
-      "protocol": "TCP",
-      "rule": "deny-raw-db-bypass",
-      "source": "10.11.1.4",
-      "table": "AZFWNetworkRule",
-      "time": "2026-12-07T19:43:41.687987Z"
-    },
-    {
-      "action": "DNAT",
       "destination": "<external-masked>",
-      "port": "2222",
+      "port": "443",
       "protocol": "TCP",
-      "rule": "dnat-app-ssh",
-      "source": "<external-masked>",
-      "table": "AZFWNatRule",
-      "time": "2026-12-07T19:43:39.216583Z"
+      "rule": "deny-data-all-routed-egress",
+      "source": "10.11.2.4",
+      "table": "AZFWNetworkRule",
+      "time": "2026-12-10T11:33:13.008324Z"
     },
     {
       "action": "Allow",
-      "destination": "management.azure.com",
-      "port": "443",
-      "protocol": "HTTPS",
-      "rule": "allow-approved-https",
-      "source": "10.11.1.4",
-      "table": "AZFWApplicationRule",
-      "time": "2026-12-07T19:41:09.003534Z"
-    },
-    {
-      "action": "Allow",
-      "destination": "management.azure.com",
-      "port": "443",
-      "protocol": "HTTPS",
-      "rule": "allow-approved-https",
-      "source": "10.11.1.4",
-      "table": "AZFWApplicationRule",
-      "time": "2026-12-07T19:41:08.669305Z"
-    },
-    {
-      "action": "Allow",
-      "destination": "api.loganalytics.azure.com",
-      "port": "443",
-      "protocol": "HTTPS",
-      "rule": "allow-approved-https",
-      "source": "10.11.1.4",
-      "table": "AZFWApplicationRule",
-      "time": "2026-12-07T19:41:08.056984Z"
-    },
-    {
-      "action": "Allow",
-      "destination": "api.loganalytics.azure.com",
-      "port": "443",
-      "protocol": "HTTPS",
-      "rule": "allow-approved-https",
-      "source": "10.11.1.4",
-      "table": "AZFWApplicationRule",
-      "time": "2026-12-07T19:41:07.839557Z"
-    },
-    {
-      "action": "DNAT",
-      "destination": "<external-masked>",
-      "port": "80",
+      "destination": "10.11.2.4",
+      "port": "8081",
       "protocol": "TCP",
-      "rule": "dnat-blogbert-ui",
-      "source": "<external-masked>",
-      "table": "AZFWNatRule",
-      "time": "2026-12-07T19:41:07.439112Z"
-    },
-    {
-      "action": "DNAT",
-      "destination": "<external-masked>",
-      "port": "2222",
-      "protocol": "TCP",
-      "rule": "dnat-app-ssh",
-      "source": "<external-masked>",
-      "table": "AZFWNatRule",
-      "time": "2026-12-07T19:41:02.626596Z"
-    },
-    {
-      "action": "DNAT",
-      "destination": "<external-masked>",
-      "port": "2222",
-      "protocol": "TCP",
-      "rule": "dnat-app-ssh",
-      "source": "<external-masked>",
-      "table": "AZFWNatRule",
-      "time": "2026-12-07T19:40:59.464545Z"
-    },
-    {
-      "action": "DNAT",
-      "destination": "<external-masked>",
-      "port": "2222",
-      "protocol": "TCP",
-      "rule": "dnat-app-ssh",
-      "source": "<external-masked>",
-      "table": "AZFWNatRule",
-      "time": "2026-12-07T19:40:26.216686Z"
+      "rule": "allow-nsg-inbound-probe",
+      "source": "10.11.1.4",
+      "table": "AZFWNetworkRule",
+      "time": "2026-12-10T11:33:12.151485Z"
     },
     {
       "action": "Deny",
       "destination": "<external-masked>",
-      "port": "80",
+      "port": "443",
+      "protocol": "TCP",
+      "rule": "deny-data-all-routed-egress",
+      "source": "10.11.2.4",
+      "table": "AZFWNetworkRule",
+      "time": "2026-12-10T11:33:11.984228Z"
+    },
+    {
+      "action": "Deny",
+      "destination": "<external-masked>",
+      "port": "443",
+      "protocol": "TCP",
+      "rule": "deny-data-all-routed-egress",
+      "source": "10.11.2.4",
+      "table": "AZFWNetworkRule",
+      "time": "2026-12-10T11:33:10.960439Z"
+    },
+    {
+      "action": "Allow",
+      "destination": "10.11.2.4",
+      "port": "8081",
+      "protocol": "TCP",
+      "rule": "allow-nsg-inbound-probe",
+      "source": "10.11.1.4",
+      "table": "AZFWNetworkRule",
+      "time": "2026-12-10T11:33:10.103241Z"
+    },
+    {
+      "action": "Deny",
+      "destination": "<external-masked>",
+      "port": "443",
+      "protocol": "TCP",
+      "rule": "deny-data-all-routed-egress",
+      "source": "10.11.2.4",
+      "table": "AZFWNetworkRule",
+      "time": "2026-12-10T11:33:09.936488Z"
+    },
+    {
+      "action": "Allow",
+      "destination": "10.11.2.4",
+      "port": "8081",
+      "protocol": "TCP",
+      "rule": "allow-nsg-inbound-probe",
+      "source": "10.11.1.4",
+      "table": "AZFWNetworkRule",
+      "time": "2026-12-10T11:33:09.079239Z"
+    },
+    {
+      "action": "Deny",
+      "destination": "<external-masked>",
+      "port": "443",
+      "protocol": "TCP",
+      "rule": "deny-data-all-routed-egress",
+      "source": "10.11.2.4",
+      "table": "AZFWNetworkRule",
+      "time": "2026-12-10T11:33:08.902475Z"
+    },
+    {
+      "action": "Allow",
+      "destination": "10.11.2.4",
+      "port": "8081",
+      "protocol": "TCP",
+      "rule": "allow-nsg-inbound-probe",
+      "source": "10.11.1.4",
+      "table": "AZFWNetworkRule",
+      "time": "2026-12-10T11:33:08.055617Z"
+    },
+    {
+      "action": "Allow",
+      "destination": "10.11.2.4",
+      "port": "8081",
+      "protocol": "TCP",
+      "rule": "allow-nsg-inbound-probe",
+      "source": "10.11.1.4",
+      "table": "AZFWNetworkRule",
+      "time": "2026-12-10T11:33:07.031381Z"
+    },
+    {
+      "action": "Allow",
+      "destination": "10.11.2.4",
+      "port": "8081",
+      "protocol": "TCP",
+      "rule": "allow-nsg-inbound-probe",
+      "source": "10.11.1.4",
+      "table": "AZFWNetworkRule",
+      "time": "2026-12-10T11:33:06.007108Z"
+    },
+    {
+      "action": "Allow",
+      "destination": "10.11.2.4",
+      "port": "8081",
+      "protocol": "TCP",
+      "rule": "allow-nsg-inbound-probe",
+      "source": "10.11.1.4",
+      "table": "AZFWNetworkRule",
+      "time": "2026-12-10T11:33:04.992765Z"
+    },
+    {
+      "action": "Deny",
+      "destination": "<external-masked>",
+      "port": "443",
       "protocol": "TCP",
       "rule": "",
       "source": "<external-masked>",
       "table": "AZFWNetworkRule",
-      "time": "2026-12-07T19:40:11.777278Z"
+      "time": "2026-12-10T11:33:04.656466Z"
     },
     {
       "action": "Allow",
-      "destination": "api.loganalytics.azure.com",
+      "destination": "api.github.com",
       "port": "443",
       "protocol": "HTTPS",
       "rule": "allow-approved-https",
       "source": "10.11.1.4",
       "table": "AZFWApplicationRule",
-      "time": "2026-12-07T19:40:10.922235Z"
-    },
-    {
-      "action": "DNAT",
-      "destination": "<external-masked>",
-      "port": "80",
-      "protocol": "TCP",
-      "rule": "dnat-blogbert-ui",
-      "source": "<external-masked>",
-      "table": "AZFWNatRule",
-      "time": "2026-12-07T19:40:10.740625Z"
-    },
-    {
-      "action": "DNAT",
-      "destination": "<external-masked>",
-      "port": "8443",
-      "protocol": "TCP",
-      "rule": "dnat-partner-api",
-      "source": "<external-masked>",
-      "table": "AZFWNatRule",
-      "time": "2026-12-07T19:38:56.00421Z"
+      "time": "2026-12-10T11:32:52.875633Z"
     },
     {
       "action": "Allow",
-      "destination": "api.loganalytics.azure.com",
+      "destination": "10.11.2.4",
+      "port": "5000",
+      "protocol": "TCP",
+      "rule": "allow-web-to-vault",
+      "source": "10.11.1.4",
+      "table": "AZFWNetworkRule",
+      "time": "2026-12-10T11:32:52.83421Z"
+    },
+    {
+      "action": "Deny",
+      "destination": "md-mp51d0xgjq3d.z35.blob.storage.azure.net",
       "port": "443",
       "protocol": "HTTPS",
-      "rule": "allow-approved-https",
+      "rule": "",
       "source": "10.11.1.4",
       "table": "AZFWApplicationRule",
-      "time": "2026-12-07T19:37:54.426453Z"
+      "time": "2026-12-10T11:32:50.364937Z"
     },
     {
-      "action": "DNAT",
+      "action": "Deny",
       "destination": "<external-masked>",
-      "port": "80",
+      "port": "443",
       "protocol": "TCP",
-      "rule": "dnat-blogbert-ui",
-      "source": "<external-masked>",
-      "table": "AZFWNatRule",
-      "time": "2026-12-07T19:37:53.538402Z"
-    },
-    {
-      "action": "Allow",
-      "destination": "10.11.2.4",
-      "port": "5000",
-      "protocol": "TCP",
-      "rule": "allow-web-to-vault",
-      "source": "10.11.1.4",
+      "rule": "deny-data-all-routed-egress",
+      "source": "10.11.2.4",
       "table": "AZFWNetworkRule",
-      "time": "2026-12-07T19:37:53.370971Z"
+      "time": "2026-12-10T11:32:44.592705Z"
     },
     {
-      "action": "DNAT",
-      "destination": "<external-masked>",
-      "port": "80",
-      "protocol": "TCP",
-      "rule": "dnat-blogbert-ui",
-      "source": "<external-masked>",
-      "table": "AZFWNatRule",
-      "time": "2026-12-07T19:37:53.197979Z"
-    },
-    {
-      "action": "Allow",
-      "destination": "10.11.2.4",
-      "port": "5000",
-      "protocol": "TCP",
-      "rule": "allow-web-to-vault",
+      "action": "Deny",
+      "destination": "md-mp51d0xgjq3d.z35.blob.storage.azure.net",
+      "port": "443",
+      "protocol": "HTTPS",
+      "rule": "",
       "source": "10.11.1.4",
-      "table": "AZFWNetworkRule",
-      "time": "2026-12-07T19:37:53.007111Z"
+      "table": "AZFWApplicationRule",
+      "time": "2026-12-10T11:32:37.342076Z"
     },
     {
       "action": "DNAT",
       "destination": "<external-masked>",
-      "port": "80",
+      "port": "443",
       "protocol": "TCP",
-      "rule": "dnat-blogbert-ui",
+      "rule": "dnat-blogbert-ui-https",
       "source": "<external-masked>",
       "table": "AZFWNatRule",
-      "time": "2026-12-07T19:37:52.74307Z"
+      "time": "2026-12-10T11:32:33.507808Z"
     },
     {
       "action": "DNAT",
       "destination": "<external-masked>",
-      "port": "80",
+      "port": "443",
       "protocol": "TCP",
-      "rule": "dnat-blogbert-ui",
+      "rule": "dnat-blogbert-ui-https",
       "source": "<external-masked>",
       "table": "AZFWNatRule",
-      "time": "2026-12-07T19:37:52.160301Z"
+      "time": "2026-12-10T11:32:33.467728Z"
     },
     {
       "action": "DNAT",
       "destination": "<external-masked>",
-      "port": "80",
+      "port": "443",
       "protocol": "TCP",
-      "rule": "dnat-blogbert-ui",
+      "rule": "dnat-blogbert-ui-https",
       "source": "<external-masked>",
       "table": "AZFWNatRule",
-      "time": "2026-12-07T19:37:16.012039Z"
-    },
-    {
-      "action": "Allow",
-      "destination": "10.11.2.4",
-      "port": "5000",
-      "protocol": "TCP",
-      "rule": "allow-web-to-vault",
-      "source": "10.11.1.4",
-      "table": "AZFWNetworkRule",
-      "time": "2026-12-07T19:37:15.775759Z"
+      "time": "2026-12-10T11:32:33.44227Z"
     },
     {
       "action": "DNAT",
       "destination": "<external-masked>",
-      "port": "80",
+      "port": "443",
       "protocol": "TCP",
-      "rule": "dnat-blogbert-ui",
+      "rule": "dnat-blogbert-ui-https",
       "source": "<external-masked>",
       "table": "AZFWNatRule",
-      "time": "2026-12-07T19:37:15.401977Z"
+      "time": "2026-12-10T11:32:33.435913Z"
     },
     {
       "action": "DNAT",
       "destination": "<external-masked>",
-      "port": "80",
+      "port": "443",
       "protocol": "TCP",
-      "rule": "dnat-blogbert-ui",
+      "rule": "dnat-blogbert-ui-https",
       "source": "<external-masked>",
       "table": "AZFWNatRule",
-      "time": "2026-12-07T19:37:14.480086Z"
+      "time": "2026-12-10T11:32:33.431459Z"
     },
     {
       "action": "DNAT",
       "destination": "<external-masked>",
-      "port": "80",
+      "port": "443",
       "protocol": "TCP",
-      "rule": "dnat-blogbert-ui",
+      "rule": "dnat-blogbert-ui-https",
       "source": "<external-masked>",
       "table": "AZFWNatRule",
-      "time": "2026-12-07T19:37:14.479245Z"
+      "time": "2026-12-10T11:32:33.429931Z"
     },
     {
       "action": "DNAT",
       "destination": "<external-masked>",
-      "port": "80",
+      "port": "443",
       "protocol": "TCP",
-      "rule": "dnat-blogbert-ui",
+      "rule": "dnat-blogbert-ui-https",
       "source": "<external-masked>",
       "table": "AZFWNatRule",
-      "time": "2026-12-07T19:37:14.47356Z"
-    },
-    {
-      "action": "DNAT",
-      "destination": "<external-masked>",
-      "port": "80",
-      "protocol": "TCP",
-      "rule": "dnat-blogbert-ui",
-      "source": "<external-masked>",
-      "table": "AZFWNatRule",
-      "time": "2026-12-07T19:37:14.47274Z"
-    },
-    {
-      "action": "DNAT",
-      "destination": "<external-masked>",
-      "port": "80",
-      "protocol": "TCP",
-      "rule": "dnat-blogbert-ui",
-      "source": "<external-masked>",
-      "table": "AZFWNatRule",
-      "time": "2026-12-07T19:37:14.430975Z"
-    },
-    {
-      "action": "DNAT",
-      "destination": "<external-masked>",
-      "port": "80",
-      "protocol": "TCP",
-      "rule": "dnat-blogbert-ui",
-      "source": "<external-masked>",
-      "table": "AZFWNatRule",
-      "time": "2026-12-07T19:37:14.42473Z"
-    },
-    {
-      "action": "DNAT",
-      "destination": "<external-masked>",
-      "port": "80",
-      "protocol": "TCP",
-      "rule": "dnat-blogbert-ui",
-      "source": "<external-masked>",
-      "table": "AZFWNatRule",
-      "time": "2026-12-07T19:37:14.422674Z"
-    },
-    {
-      "action": "DNAT",
-      "destination": "<external-masked>",
-      "port": "80",
-      "protocol": "TCP",
-      "rule": "dnat-blogbert-ui",
-      "source": "<external-masked>",
-      "table": "AZFWNatRule",
-      "time": "2026-12-07T19:37:14.412946Z"
-    },
-    {
-      "action": "DNAT",
-      "destination": "<external-masked>",
-      "port": "80",
-      "protocol": "TCP",
-      "rule": "dnat-blogbert-ui",
-      "source": "<external-masked>",
-      "table": "AZFWNatRule",
-      "time": "2026-12-07T19:37:14.398914Z"
-    },
-    {
-      "action": "DNAT",
-      "destination": "<external-masked>",
-      "port": "80",
-      "protocol": "TCP",
-      "rule": "dnat-blogbert-ui",
-      "source": "<external-masked>",
-      "table": "AZFWNatRule",
-      "time": "2026-12-07T19:37:14.395382Z"
-    },
-    {
-      "action": "DNAT",
-      "destination": "<external-masked>",
-      "port": "80",
-      "protocol": "TCP",
-      "rule": "dnat-blogbert-ui",
-      "source": "<external-masked>",
-      "table": "AZFWNatRule",
-      "time": "2026-12-07T19:37:14.163772Z"
-    },
-    {
-      "action": "DNAT",
-      "destination": "<external-masked>",
-      "port": "80",
-      "protocol": "TCP",
-      "rule": "dnat-blogbert-ui",
-      "source": "<external-masked>",
-      "table": "AZFWNatRule",
-      "time": "2026-12-07T19:37:14.162014Z"
+      "time": "2026-12-10T11:32:33.428876Z"
     }
   ],
   "incidents": [
     {
-      "time": "2026-12-07T19:47:14.8633333Z",
-      "number": 3,
-      "title": "BlogBERT-NRT-Exfil-Blocked",
-      "severity": "Medium",
-      "status": "New"
-    },
-    {
-      "time": "2026-12-07T19:47:17.9533333Z",
-      "number": 2,
-      "title": "BlogBERT-NRT-RawDB-Bypass",
+      "number": "5",
       "severity": "High",
-      "status": "New"
+      "status": "New",
+      "time": "2026-12-10T11:41:37.0594021Z",
+      "title": "BlogBERT-NRT-RawDB-Bypass"
     },
     {
-      "time": "2026-12-07T19:42:45.8Z",
-      "number": 1,
-      "title": "BlogBERT-NRT-Exfil-Blocked",
+      "number": "4",
       "severity": "Medium",
-      "status": "New"
+      "status": "New",
+      "time": "2026-12-10T11:38:31.69Z",
+      "title": "BlogBERT-NRT-Exfil-Blocked"
     }
   ],
   "network": {
@@ -540,6 +533,6 @@
         "next_hop": "10.11.0.4"
       }
     ],
-    "quarantine_active": true
+    "quarantine_active": false
   }
 }
