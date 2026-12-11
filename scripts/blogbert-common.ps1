@@ -62,15 +62,17 @@ function Get-BlogbertIngressIp {
 }
 
 function Get-BlogbertPublicIp {
-    # Presenter's public IPv4 as Azure will see it. Falls back to a second service.
-    foreach ($url in 'https://ifconfig.me/ip', 'https://api.ipify.org') {
-        try {
-            $ip = (Invoke-RestMethod -Uri $url -TimeoutSec 10).ToString().Trim()
+    # Presenter's public IPv4 as Azure will see it. curl.exe, not Invoke-RestMethod: once the Az
+    # modules load, Windows PowerShell's .NET HTTPS stack fails these lookups intermittently.
+    $urls = 'https://ifconfig.me/ip', 'https://checkip.amazonaws.com', 'https://api.ipify.org'
+    for ($try = 1; $try -le 3; $try++) {
+        foreach ($url in $urls) {
+            $ip = "$(& curl.exe -s -4 --max-time 10 $url)".Trim()
             if ($ip -match '^\d{1,3}(\.\d{1,3}){3}$') { return $ip }
+            Write-Warning "Public IP lookup failed at $url (attempt $try)"
         }
-        catch { Write-Warning "Public IP lookup failed at $url" }
     }
-    throw 'Could not detect the presenter public IPv4 (ifconfig.me and api.ipify.org both failed).'
+    throw "Could not detect the presenter public IPv4 ($($urls -join ', ') all failed 3 times)."
 }
 
 function Get-BlogbertHttpCode {
